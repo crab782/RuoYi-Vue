@@ -177,6 +177,8 @@ let dragging = false
 let dragMoved = false
 let dragStart: CellPosition | null = null
 let dragBase: Set<string> = new Set()
+/** 根据起点单元格的状态决定这次拖拽是选中还是取消 */
+let dragMode: 'add' | 'remove' = 'add'
 
 function onCellMouseDown(row: number, col: number, event: MouseEvent) {
   if (event.button !== 0) {
@@ -188,6 +190,11 @@ function onCellMouseDown(row: number, col: number, event: MouseEvent) {
   dragMoved = false
   dragStart = { row, col }
   dragBase = new Set(selected.value)
+
+  const day = days.value[row]
+  const period = MEAL_PERIOD_OPTIONS[col]
+  dragMode =
+    day && period && dragBase.has(cellKey(day.dateKey, period.value)) ? 'remove' : 'add'
 }
 
 function onCellMouseEnter(row: number, col: number) {
@@ -216,7 +223,12 @@ function onCellMouseEnter(row: number, col: number) {
     for (let c = colStart; c <= colEnd; c += 1) {
       const period = MEAL_PERIOD_OPTIONS[c]
       if (period) {
-        next.add(cellKey(day.dateKey, period.value))
+        const key = cellKey(day.dateKey, period.value)
+        if (dragMode === 'remove') {
+          next.delete(key)
+        } else {
+          next.add(key)
+        }
       }
     }
   }
@@ -248,6 +260,7 @@ function finishDrag() {
   dragMoved = false
   dragStart = null
   dragBase = new Set()
+  dragMode = 'add'
 }
 
 // ---------------------------------------------------------------------------
