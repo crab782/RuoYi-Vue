@@ -34,6 +34,19 @@ const router = createRouter({
       props: true,
       meta: { title: '饮食详情' },
     },
+    {
+      path: '/records',
+      name: 'record-list',
+      component: () => import('../views/RecordListView.vue'),
+      meta: { title: '饮食记录' },
+    },
+    {
+      path: '/records/:id',
+      name: 'record-detail',
+      component: () => import('../views/RecordDetailView.vue'),
+      props: true,
+      meta: { title: '饮食记录详情' },
+    },
   ],
 })
 

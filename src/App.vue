@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import { Food, HomeFilled, List } from '@element-plus/icons-vue'
+import { Food, HomeFilled, List, Tickets } from '@element-plus/icons-vue'
 
 const route = useRoute()
 
 const activeMenu = computed(() => {
-  // 详情页也归属到“饮食列表”菜单
-  return route.path.startsWith('/foods') ? '/foods' : '/'
+  // 详情页也归属到对应列表菜单
+  if (route.path.startsWith('/foods')) {
+    return '/foods'
+  }
+  if (route.path.startsWith('/records')) {
+    return '/records'
+  }
+  return '/'
 })
 </script>
 
@@ -34,6 +40,10 @@ const activeMenu = computed(() => {
         <el-menu-item index="/foods">
           <el-icon><List /></el-icon>
           <span>饮食列表</span>
+        </el-menu-item>
+        <el-menu-item index="/records">
+          <el-icon><Tickets /></el-icon>
+          <span>饮食记录</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
