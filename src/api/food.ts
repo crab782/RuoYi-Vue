@@ -1,3 +1,5 @@
+import { createId } from '@/utils/id'
+
 export type FoodType = 'takeout' | 'cooking'
 
 export interface Food {
@@ -106,7 +108,7 @@ export async function createFood(payload: FoodPayload): Promise<Food> {
   await delay()
 
   const food: Food = {
-    id: crypto.randomUUID(),
+    id: createId('food'),
     ...payload,
   }
   writeFoods([food, ...readFoods()])

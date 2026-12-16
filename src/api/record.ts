@@ -1,4 +1,5 @@
 import { formatDateKey } from '@/utils/format'
+import { createId } from '@/utils/id'
 
 export type MealPeriod = 'breakfast' | 'lunch' | 'dinner' | 'lateNight'
 
@@ -133,7 +134,7 @@ function normalizeRecord(raw: unknown): FoodRecord | null {
   const hasValidLegacyTime = legacyTime !== null && !Number.isNaN(legacyTime.getTime())
 
   return {
-    id: typeof item.id === 'string' && item.id !== '' ? item.id : crypto.randomUUID(),
+    id: typeof item.id === 'string' && item.id !== '' ? item.id : createId('record'),
     foodId: typeof item.foodId === 'string' ? item.foodId : '',
     foodName: typeof item.foodName === 'string' ? item.foodName : '',
     amount: Number(item.amount) || 0,
@@ -203,7 +204,7 @@ export async function createRecord(payload: RecordPayload): Promise<FoodRecord> 
   await delay()
 
   const record: FoodRecord = {
-    id: crypto.randomUUID(),
+    id: createId('record'),
     ...payload,
   }
   writeRecords([record, ...readRecords()])
@@ -214,7 +215,7 @@ export async function createRecords(payloads: RecordPayload[]): Promise<FoodReco
   await delay()
 
   const records: FoodRecord[] = payloads.map((payload) => ({
-    id: crypto.randomUUID(),
+    id: createId('record'),
     ...payload,
   }))
   writeRecords([...records, ...readRecords()])
