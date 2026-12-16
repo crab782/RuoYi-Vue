@@ -38,8 +38,6 @@ interface CellPosition {
   col: number
 }
 
-const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'] as const
-
 const router = useRouter()
 
 const formRef = ref<FormInstance>()
@@ -81,9 +79,8 @@ const days = computed(() => {
     const date = new Date(year, month, day)
     return {
       day,
-      weekday: WEEKDAY_LABELS[date.getDay()] ?? '',
+      label: `${month + 1}月${day}日`,
       dateKey: formatDateKey(date),
-      isWeekend: date.getDay() === 0 || date.getDay() === 6,
     }
   })
 })
@@ -561,14 +558,13 @@ onBeforeUnmount(() => {
           </thead>
           <tbody>
             <tr v-for="(day, rowIndex) in days" :key="day.dateKey">
-              <th class="matrix-day" :class="{ weekend: day.isWeekend }">
+              <th class="matrix-day">
                 <el-checkbox
                   :model-value="isRowAll(day.dateKey)"
                   :indeterminate="isRowIndeterminate(day.dateKey)"
                   @change="toggleRow(day.dateKey)"
                 />
-                <span class="day-number">{{ day.day }}</span>
-                <span class="day-weekday">周{{ day.weekday }}</span>
+                <span class="day-label">{{ day.label }}</span>
               </th>
               <td
                 v-for="(period, colIndex) in MEAL_PERIOD_OPTIONS"
@@ -737,24 +733,8 @@ onBeforeUnmount(() => {
   padding: 0 12px;
 }
 
-.matrix-day.weekend {
-  color: #e6a23c;
-}
-
-.day-number {
-  display: inline-block;
-  min-width: 24px;
+.day-label {
   font-weight: 600;
-}
-
-.day-weekday {
-  margin-left: 4px;
-  color: #909399;
-  font-size: 12px;
-}
-
-.matrix-day.weekend .day-weekday {
-  color: #e6a23c;
 }
 
 .matrix td {
