@@ -1,85 +1,99 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { computed } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
+import { Food, HomeFilled, List } from '@element-plus/icons-vue'
+
+const route = useRoute()
+
+const activeMenu = computed(() => {
+  // 详情页也归属到“饮食列表”菜单
+  return route.path.startsWith('/foods') ? '/foods' : '/'
+})
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <el-container class="layout">
+    <el-aside width="220px" class="layout-aside">
+      <div class="layout-logo">
+        <el-icon :size="22"><Food /></el-icon>
+        <span>饮食记录</span>
+      </div>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+      <el-menu
+        router
+        :default-active="activeMenu"
+        class="layout-menu"
+        background-color="#ffffff"
+        text-color="#303133"
+        active-text-color="#409eff"
+      >
+        <el-menu-item index="/">
+          <el-icon><HomeFilled /></el-icon>
+          <span>仪表盘</span>
+        </el-menu-item>
+        <el-menu-item index="/foods">
+          <el-icon><List /></el-icon>
+          <span>饮食列表</span>
+        </el-menu-item>
+      </el-menu>
+    </el-aside>
 
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
-  </header>
-
-  <RouterView />
+    <el-main class="layout-main">
+      <RouterView />
+    </el-main>
+  </el-container>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.layout {
+  height: 100%;
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.layout-aside {
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  border-right: 1px solid #e4e7ed;
 }
 
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+.layout-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 20px;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid #e4e7ed;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.layout-menu {
+  flex: 1;
+  border-right: none;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.layout-menu :deep(.el-menu-item.is-active) {
+  background-color: #ecf5ff;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+.layout-menu :deep(.el-menu-item) {
+  position: relative;
 }
 
-nav a:first-of-type {
-  border: 0;
+.layout-menu :deep(.el-menu-item.is-active)::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background-color: #409eff;
+  content: '';
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
+.layout-main {
+  overflow: auto;
+  padding: 20px;
+  background-color: #f5f7fa;
 }
 </style>
