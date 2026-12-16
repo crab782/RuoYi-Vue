@@ -58,6 +58,9 @@ onMounted(loadFood)
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="价格">¥{{ food.price.toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="碳水">{{ food.carbs.toFixed(1) }} g</el-descriptions-item>
+        <el-descriptions-item label="脂肪">{{ food.fat.toFixed(1) }} g</el-descriptions-item>
+        <el-descriptions-item label="蛋白质">{{ food.protein.toFixed(1) }} g</el-descriptions-item>
       </el-descriptions>
     </div>
   </div>

@@ -5,6 +5,12 @@ export interface Food {
   name: string
   type: FoodType
   price: number
+  /** 碳水（克） */
+  carbs: number
+  /** 脂肪（克） */
+  fat: number
+  /** 蛋白质（克） */
+  protein: number
 }
 
 export type FoodPayload = Omit<Food, 'id'>
@@ -35,9 +41,9 @@ export function getFoodTypeTagType(type: FoodType): 'warning' | 'success' {
 const STORAGE_KEY = 'foodrecord.foods'
 
 const seedFoods: Food[] = [
-  { id: 'food-1', name: '黄焖鸡米饭', type: 'takeout', price: 26.5 },
-  { id: 'food-2', name: '番茄炒蛋', type: 'cooking', price: 12 },
-  { id: 'food-3', name: '轻食沙拉', type: 'takeout', price: 32.8 },
+  { id: 'food-1', name: '黄焖鸡米饭', type: 'takeout', price: 26.5, carbs: 65.2, fat: 18.5, protein: 28.3 },
+  { id: 'food-2', name: '番茄炒蛋', type: 'cooking', price: 12, carbs: 12.4, fat: 10.8, protein: 14.2 },
+  { id: 'food-3', name: '轻食沙拉', type: 'takeout', price: 32.8, carbs: 18.6, fat: 6.4, protein: 21.5 },
 ]
 
 function delay(ms = 300): Promise<void> {
@@ -55,7 +61,16 @@ function readFoods(): Food[] {
 
   try {
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as Food[]) : []
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+    // 兼容旧数据：缺少营养字段时补 0
+    return (parsed as Food[]).map((food) => ({
+      ...food,
+      carbs: Number(food.carbs) || 0,
+      fat: Number(food.fat) || 0,
+      protein: Number(food.protein) || 0,
+    }))
   } catch {
     return []
   }

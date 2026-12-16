@@ -26,12 +26,18 @@ const form = reactive<FoodPayload>({
   name: '',
   type: 'takeout',
   price: 0,
+  carbs: 0,
+  fat: 0,
+  protein: 0,
 })
 
 const rules: FormRules<FoodPayload> = {
   name: [{ required: true, message: '请输入饮食名称', trigger: 'blur' }],
   type: [{ required: true, message: '请选择饮食类型', trigger: 'change' }],
   price: [{ required: true, message: '请输入价格', trigger: 'blur' }],
+  carbs: [{ required: true, message: '请输入碳水含量', trigger: 'blur' }],
+  fat: [{ required: true, message: '请输入脂肪含量', trigger: 'blur' }],
+  protein: [{ required: true, message: '请输入蛋白质含量', trigger: 'blur' }],
 }
 
 async function loadFood() {
@@ -41,6 +47,9 @@ async function loadFood() {
     form.name = food.name
     form.type = food.type
     form.price = food.price
+    form.carbs = food.carbs
+    form.fat = food.fat
+    form.protein = food.protein
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '加载饮食信息失败')
     router.replace('/foods')
@@ -65,6 +74,9 @@ async function handleSubmit() {
       name: form.name.trim(),
       type: form.type,
       price: form.price,
+      carbs: form.carbs,
+      fat: form.fat,
+      protein: form.protein,
     }
 
     const food = isEdit.value
@@ -135,6 +147,42 @@ onMounted(() => {
             class="price-input"
           />
           <span class="price-unit">元</span>
+        </el-form-item>
+
+        <el-form-item label="碳水" prop="carbs">
+          <el-input-number
+            v-model="form.carbs"
+            :min="0"
+            :precision="1"
+            :step="1"
+            controls-position="right"
+            class="price-input"
+          />
+          <span class="price-unit">克</span>
+        </el-form-item>
+
+        <el-form-item label="脂肪" prop="fat">
+          <el-input-number
+            v-model="form.fat"
+            :min="0"
+            :precision="1"
+            :step="1"
+            controls-position="right"
+            class="price-input"
+          />
+          <span class="price-unit">克</span>
+        </el-form-item>
+
+        <el-form-item label="蛋白质" prop="protein">
+          <el-input-number
+            v-model="form.protein"
+            :min="0"
+            :precision="1"
+            :step="1"
+            controls-position="right"
+            class="price-input"
+          />
+          <span class="price-unit">克</span>
         </el-form-item>
 
         <el-form-item>

@@ -107,8 +107,17 @@ onMounted(loadFoods)
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="price" label="价格" width="140">
+        <el-table-column prop="price" label="价格" width="120">
           <template #default="{ row }">¥{{ row.price.toFixed(2) }}</template>
+        </el-table-column>
+        <el-table-column prop="carbs" label="碳水" width="110">
+          <template #default="{ row }">{{ row.carbs.toFixed(1) }} g</template>
+        </el-table-column>
+        <el-table-column prop="fat" label="脂肪" width="110">
+          <template #default="{ row }">{{ row.fat.toFixed(1) }} g</template>
+        </el-table-column>
+        <el-table-column prop="protein" label="蛋白质" width="110">
+          <template #default="{ row }">{{ row.protein.toFixed(1) }} g</template>
         </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
