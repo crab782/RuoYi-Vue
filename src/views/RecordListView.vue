@@ -30,6 +30,10 @@ function goToCreate() {
   router.push('/records/new')
 }
 
+function goToEdit(record: FoodRecord) {
+  router.push(`/records/${record.id}/edit`)
+}
+
 onMounted(loadRecords)
 </script>
 
@@ -58,6 +62,11 @@ onMounted(loadRecords)
         </el-table-column>
         <el-table-column prop="amount" label="金额" width="160">
           <template #default="{ row }">¥{{ formatAmount(row.amount) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click.stop="goToEdit(row)">编辑</el-button>
+          </template>
         </el-table-column>
 
         <template #empty>
