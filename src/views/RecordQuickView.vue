@@ -15,6 +15,8 @@ import {
 import {
   MEAL_PERIOD_OPTIONS,
   createRecords,
+  fetchRecords,
+  type FoodRecord,
   type MealPeriod,
   type RecordPayload,
 } from '@/api/record'
@@ -42,6 +44,7 @@ const router = useRouter()
 
 const formRef = ref<FormInstance>()
 const foods = ref<Food[]>([])
+const records = ref<FoodRecord[]>([])
 const loading = ref(false)
 const saving = ref(false)
 
@@ -68,6 +71,42 @@ const rules: FormRules<QuickFormState> = {
 const selected = ref<Set<string>>(new Set())
 
 const selectedFood = computed(() => foods.value.find((food) => food.id === form.foodId))
+
+/** 当前所选饮食对应的已有记录（兼容按名称匹配的旧数据） */
+const matchingRecords = computed(() => {
+  if (form.source !== 'existing' || !form.foodId) {
+    return []
+  }
+
+  const foodName = selectedFood.value?.name
+  return records.value.filter(
+    (record) =>
+      record.foodId === form.foodId || (foodName !== undefined && record.foodName === foodName),
+  )
+})
+
+/** 当前所选饮食已有记录的单元格 */
+const existingKeys = computed(
+  () => new Set(matchingRecords.value.map((record) => cellKey(record.date, record.period))),
+)
+
+const currentMonthKey = computed(
+  () => `${form.month.getFullYear()}-${String(form.month.getMonth() + 1).padStart(2, '0')}`,
+)
+
+const currentMonthExistingCount = computed(
+  () => matchingRecords.value.filter((record) => record.date.startsWith(currentMonthKey.value)).length,
+)
+
+/** 其他有记录的月份中最近的一个，用于提示用户切换月份查看 */
+const latestOtherMonth = computed(() => {
+  const months = matchingRecords.value
+    .filter((record) => !record.date.startsWith(currentMonthKey.value))
+    .map((record) => record.date.slice(0, 7))
+    .sort()
+
+  return months[months.length - 1] ?? ''
+})
 
 const days = computed(() => {
   const year = form.month.getFullYear()
@@ -107,6 +146,10 @@ function cellKey(dateKey: string, period: MealPeriod): string {
 
 function isSelected(dateKey: string, period: MealPeriod): boolean {
   return selected.value.has(cellKey(dateKey, period))
+}
+
+function isExisting(dateKey: string, period: MealPeriod): boolean {
+  return existingKeys.value.has(cellKey(dateKey, period))
 }
 
 function columnKeys(period: MealPeriod): string[] {
@@ -163,6 +206,15 @@ function clearSelection() {
 }
 
 function handleMonthChange() {
+  clearSelection()
+}
+
+function jumpToMonth(monthKey: string) {
+  const [year, month] = monthKey.split('-')
+  if (!year || !month) {
+    return
+  }
+  form.month = new Date(Number(year), Number(month) - 1, 1)
   clearSelection()
 }
 
@@ -260,12 +312,14 @@ function finishDrag() {
 // 数据与保存
 // ---------------------------------------------------------------------------
 
-async function loadFoods() {
+async function loadData() {
   loading.value = true
   try {
-    foods.value = await fetchFoods()
+    const [foodList, recordList] = await Promise.all([fetchFoods(), fetchRecords()])
+    foods.value = foodList
+    records.value = recordList
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '加载饮食列表失败')
+    ElMessage.error(error instanceof Error ? error.message : '加载数据失败')
   } finally {
     loading.value = false
   }
@@ -358,7 +412,7 @@ function goBack() {
 }
 
 onMounted(() => {
-  loadFoods()
+  loadData()
   window.addEventListener('mouseup', finishDrag)
 })
 
@@ -513,7 +567,7 @@ onBeforeUnmount(() => {
 
       <div class="matrix-toolbar">
         <div class="matrix-summary">
-          已选 <strong>{{ selectedCount }}</strong> 个时段
+          已选 <strong>{{ selectedCount }}</strong> 个新增时段
           <span class="matrix-tip">单击切换，按住拖拽经过单元格可连续选择/取消；表头复选框可整列/整月选择</span>
         </div>
         <div class="matrix-actions">
@@ -529,6 +583,17 @@ onBeforeUnmount(() => {
             保存记录
           </el-button>
         </div>
+      </div>
+
+      <div v-if="form.source === 'existing' && form.foodId" class="matrix-legend">
+        <span class="legend-swatch"></span>
+        <span>
+          已记录：该饮食共有 {{ matchingRecords.length }} 条记录，当前月已有
+          {{ currentMonthExistingCount }} 条，仍可重复添加
+        </span>
+        <el-button v-if="latestOtherMonth" link type="primary" @click="jumpToMonth(latestOtherMonth)">
+          查看 {{ latestOtherMonth }} 的记录
+        </el-button>
       </div>
 
       <div class="matrix-wrap">
@@ -565,7 +630,15 @@ onBeforeUnmount(() => {
               <td
                 v-for="(period, colIndex) in MEAL_PERIOD_OPTIONS"
                 :key="period.value"
-                :class="{ selected: isSelected(day.dateKey, period.value) }"
+                :class="{
+                  selected: isSelected(day.dateKey, period.value),
+                  existing: isExisting(day.dateKey, period.value),
+                }"
+                :title="
+                  isExisting(day.dateKey, period.value)
+                    ? '该饮食在这个时段已有记录，可重复添加'
+                    : ''
+                "
                 @mousedown="onCellMouseDown(rowIndex, colIndex, $event)"
                 @mouseenter="onCellMouseEnter(rowIndex, colIndex)"
               />
@@ -670,6 +743,23 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
+.matrix-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #606266;
+  font-size: 12px;
+}
+
+.legend-swatch {
+  width: 16px;
+  height: 16px;
+  background-color: #f0f9eb;
+  border: 1px solid #b3e19d;
+  box-shadow: inset 0 0 0 1px #b3e19d;
+}
+
 .matrix-wrap {
   max-height: 540px;
   overflow: auto;
@@ -740,6 +830,17 @@ onBeforeUnmount(() => {
 
 .matrix td:hover {
   background-color: #f5f7fa;
+}
+
+.matrix td.existing {
+  background-color: #f0f9eb;
+  box-shadow: inset 0 0 0 1px #b3e19d;
+}
+
+.matrix td.existing::after {
+  color: #67c23a;
+  font-size: 11px;
+  content: '已记录';
 }
 
 .matrix td.selected {
