@@ -199,37 +199,33 @@ function onCellMouseEnter(row: number, col: number) {
     return
   }
 
-  if (row !== dragStart.row || col !== dragStart.col) {
-    dragMoved = true
-  }
   if (!dragMoved) {
+    if (row === dragStart.row && col === dragStart.col) {
+      return
+    }
+    dragMoved = true
+    // 起点单元格也算拖动经过
+    applyDragToCell(dragStart.row, dragStart.col)
+  }
+
+  applyDragToCell(row, col)
+}
+
+/** 只处理鼠标当前经过的单元格，避免斜向拖动时选中矩形范围内的无关单元格 */
+function applyDragToCell(row: number, col: number) {
+  const day = days.value[row]
+  const period = MEAL_PERIOD_OPTIONS[col]
+  if (!day || !period) {
     return
   }
 
-  const next = new Set(dragBase)
-  const rowStart = Math.min(dragStart.row, row)
-  const rowEnd = Math.max(dragStart.row, row)
-  const colStart = Math.min(dragStart.col, col)
-  const colEnd = Math.max(dragStart.col, col)
-
-  for (let r = rowStart; r <= rowEnd; r += 1) {
-    const day = days.value[r]
-    if (!day) {
-      continue
-    }
-    for (let c = colStart; c <= colEnd; c += 1) {
-      const period = MEAL_PERIOD_OPTIONS[c]
-      if (period) {
-        const key = cellKey(day.dateKey, period.value)
-        if (dragMode === 'remove') {
-          next.delete(key)
-        } else {
-          next.add(key)
-        }
-      }
-    }
+  const key = cellKey(day.dateKey, period.value)
+  const next = new Set(selected.value)
+  if (dragMode === 'remove') {
+    next.delete(key)
+  } else {
+    next.add(key)
   }
-
   selected.value = next
 }
 
@@ -518,7 +514,7 @@ onBeforeUnmount(() => {
       <div class="matrix-toolbar">
         <div class="matrix-summary">
           已选 <strong>{{ selectedCount }}</strong> 个时段
-          <span class="matrix-tip">单击切换，按住拖拽可框选；表头复选框可整列/整月选择</span>
+          <span class="matrix-tip">单击切换，按住拖拽经过单元格可连续选择/取消；表头复选框可整列/整月选择</span>
         </div>
         <div class="matrix-actions">
           <el-button v-if="selectedCount > 0" text @click="clearSelection">
