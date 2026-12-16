@@ -16,6 +16,18 @@ const router = createRouter({
       meta: { title: '饮食列表' },
     },
     {
+      path: '/foods/new',
+      name: 'food-create',
+      component: () => import('../views/FoodFormView.vue'),
+      meta: { title: '新建饮食' },
+    },
+    {
+      path: '/foods/:id/edit',
+      name: 'food-edit',
+      component: () => import('../views/FoodFormView.vue'),
+      meta: { title: '编辑饮食' },
+    },
+    {
       path: '/foods/:id',
       name: 'food-detail',
       component: () => import('../views/FoodDetailView.vue'),
