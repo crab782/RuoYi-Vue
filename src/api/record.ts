@@ -16,6 +16,12 @@ export interface FoodRecord {
 
 const STORAGE_KEY = 'foodrecord.records'
 
+export type RecordPayload = Omit<FoodRecord, 'id'>
+
+// ---------------------------------------------------------------------------
+// 以下为 mock 实现
+// ---------------------------------------------------------------------------
+
 function daysAgo(days: number, hour: number, minute: number): string {
   const date = new Date()
   date.setDate(date.getDate() - days)
@@ -103,4 +109,34 @@ export async function fetchRecord(id: string): Promise<FoodRecord> {
     throw new Error('饮食记录不存在')
   }
   return { ...record }
+}
+
+function writeRecords(records: FoodRecord[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records))
+}
+
+export async function createRecord(payload: RecordPayload): Promise<FoodRecord> {
+  await delay()
+
+  const record: FoodRecord = {
+    id: crypto.randomUUID(),
+    ...payload,
+  }
+  writeRecords([record, ...readRecords()])
+  return { ...record }
+}
+
+export async function updateRecord(id: string, payload: RecordPayload): Promise<FoodRecord> {
+  await delay()
+
+  const records = readRecords()
+  const index = records.findIndex((item) => item.id === id)
+  if (index === -1) {
+    throw new Error('饮食记录不存在')
+  }
+
+  const updated: FoodRecord = { id, ...payload }
+  records[index] = updated
+  writeRecords(records)
+  return { ...updated }
 }

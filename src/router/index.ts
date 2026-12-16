@@ -41,6 +41,18 @@ const router = createRouter({
       meta: { title: '饮食记录' },
     },
     {
+      path: '/records/new',
+      name: 'record-create',
+      component: () => import('../views/RecordFormView.vue'),
+      meta: { title: '新增饮食记录' },
+    },
+    {
+      path: '/records/:id/edit',
+      name: 'record-edit',
+      component: () => import('../views/RecordFormView.vue'),
+      meta: { title: '编辑饮食记录' },
+    },
+    {
       path: '/records/:id',
       name: 'record-detail',
       component: () => import('../views/RecordDetailView.vue'),

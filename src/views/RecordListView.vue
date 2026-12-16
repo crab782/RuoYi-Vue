@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import { fetchRecords, type FoodRecord } from '@/api/record'
 import { formatAmount, formatDateTime } from '@/utils/format'
 
@@ -25,6 +26,10 @@ function goToDetail(record: FoodRecord) {
   router.push(`/records/${record.id}`)
 }
 
+function goToCreate() {
+  router.push('/records/new')
+}
+
 onMounted(loadRecords)
 </script>
 
@@ -32,6 +37,7 @@ onMounted(loadRecords)
   <div class="page">
     <div class="page-header">
       <h2 class="page-title">饮食记录</h2>
+      <el-button type="primary" :icon="Plus" @click="goToCreate">添加记录</el-button>
     </div>
 
     <div class="page-body">

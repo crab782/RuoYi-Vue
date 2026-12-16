@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft } from '@element-plus/icons-vue'
+import { ArrowLeft, Edit } from '@element-plus/icons-vue'
 import { fetchRecord, type FoodRecord } from '@/api/record'
 import { formatAmount, formatDateTime } from '@/utils/format'
 
@@ -29,6 +29,10 @@ function goBack() {
   router.push('/records')
 }
 
+function goToEdit() {
+  router.push(`/records/${props.id}/edit`)
+}
+
 onMounted(loadRecord)
 </script>
 
@@ -39,6 +43,7 @@ onMounted(loadRecord)
         <el-button :icon="ArrowLeft" text @click="goBack">返回列表</el-button>
         <h2 class="page-title">饮食记录详情</h2>
       </div>
+      <el-button v-if="record" type="primary" :icon="Edit" @click="goToEdit">编辑</el-button>
     </div>
 
     <div v-loading="loading" class="page-body">
