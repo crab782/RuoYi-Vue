@@ -2,8 +2,8 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Edit } from '@element-plus/icons-vue'
-import { fetchRecord, type FoodRecord } from '@/api/record'
-import { formatAmount, formatDateTime } from '@/utils/format'
+import { fetchRecord, getMealPeriodLabel, type FoodRecord } from '@/api/record'
+import { formatAmount } from '@/utils/format'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -53,7 +53,7 @@ onMounted(loadRecord)
 
       <el-descriptions v-else-if="record" :column="1" border class="detail-descriptions">
         <el-descriptions-item label="时间">
-          {{ formatDateTime(record.time) }}
+          {{ record.date }} {{ getMealPeriodLabel(record.period) }}
         </el-descriptions-item>
         <el-descriptions-item label="名称">{{ record.foodName }}</el-descriptions-item>
         <el-descriptions-item label="金额">¥{{ formatAmount(record.amount) }}</el-descriptions-item>

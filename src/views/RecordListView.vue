@@ -2,9 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
-import { fetchRecords, type FoodRecord } from '@/api/record'
-import { formatAmount, formatDateTime } from '@/utils/format'
+import { Calendar, Plus } from '@element-plus/icons-vue'
+import { fetchRecords, getMealPeriodLabel, type FoodRecord } from '@/api/record'
+import { formatAmount } from '@/utils/format'
 
 const router = useRouter()
 
@@ -30,6 +30,10 @@ function goToCreate() {
   router.push('/records/new')
 }
 
+function goToQuickCreate() {
+  router.push('/records/quick')
+}
+
 function goToEdit(record: FoodRecord) {
   router.push(`/records/${record.id}/edit`)
 }
@@ -41,7 +45,10 @@ onMounted(loadRecords)
   <div class="page">
     <div class="page-header">
       <h2 class="page-title">饮食记录</h2>
-      <el-button type="primary" :icon="Plus" @click="goToCreate">添加记录</el-button>
+      <div class="header-actions">
+        <el-button :icon="Calendar" @click="goToQuickCreate">快速记录</el-button>
+        <el-button type="primary" :icon="Plus" @click="goToCreate">添加记录</el-button>
+      </div>
     </div>
 
     <div class="page-body">
@@ -52,8 +59,10 @@ onMounted(loadRecords)
         row-key="id"
         @row-click="goToDetail"
       >
-        <el-table-column prop="time" label="时间" width="220">
-          <template #default="{ row }">{{ formatDateTime(row.time) }}</template>
+        <el-table-column prop="date" label="时间" width="220">
+          <template #default="{ row }">
+            {{ row.date }} {{ getMealPeriodLabel(row.period) }}
+          </template>
         </el-table-column>
         <el-table-column prop="foodName" label="名称" min-width="240">
           <template #default="{ row }">
@@ -82,6 +91,12 @@ onMounted(loadRecords)
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .page-body {

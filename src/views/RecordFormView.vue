@@ -11,10 +11,12 @@ import {
   type Food,
   type FoodType,
 } from '@/api/food'
-import { createRecord, fetchRecord, updateRecord } from '@/api/record'
+import { createRecord, fetchRecord, updateRecord, MEAL_PERIOD_OPTIONS, type MealPeriod } from '@/api/record'
+import { formatDateKey } from '@/utils/format'
 
 interface RecordFormState {
-  time: Date | null
+  date: string
+  period: MealPeriod
   source: 'existing' | 'new'
   foodId: string
   amount: number
@@ -39,7 +41,8 @@ const loading = ref(false)
 const saving = ref(false)
 
 const form = reactive<RecordFormState>({
-  time: new Date(),
+  date: formatDateKey(new Date()),
+  period: 'lunch',
   source: 'existing',
   foodId: '',
   amount: 0,
@@ -52,7 +55,8 @@ const form = reactive<RecordFormState>({
 })
 
 const rules: FormRules<RecordFormState> = {
-  time: [{ required: true, message: '请选择时间', trigger: 'change' }],
+  date: [{ required: true, message: '请选择日期', trigger: 'change' }],
+  period: [{ required: true, message: '请选择时段', trigger: 'change' }],
   foodId: [{ required: true, message: '请选择饮食', trigger: 'change' }],
   amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
   name: [{ required: true, message: '请输入饮食名称', trigger: 'blur' }],
@@ -68,7 +72,8 @@ async function loadData() {
 
     if (isEdit.value) {
       const record = await fetchRecord(recordId.value)
-      form.time = new Date(record.time)
+      form.date = record.date
+      form.period = record.period
       form.source = 'existing'
       form.foodId = record.foodId
       form.amount = record.amount
@@ -119,7 +124,7 @@ async function handleSubmit() {
     return
   }
 
-  if (!form.time) {
+  if (!form.date) {
     return
   }
 
@@ -149,7 +154,8 @@ async function handleSubmit() {
       foodId,
       foodName,
       amount: form.amount,
-      time: form.time.toISOString(),
+      date: form.date,
+      period: form.period,
     }
 
     const record = isEdit.value
@@ -196,14 +202,23 @@ onMounted(loadData)
         class="record-form"
         @submit.prevent="handleSubmit"
       >
-        <el-form-item label="时间" prop="time">
+        <el-form-item label="日期" prop="date">
           <el-date-picker
-            v-model="form.time"
-            type="datetime"
-            placeholder="请选择时间"
+            v-model="form.date"
+            type="date"
+            placeholder="请选择日期"
+            value-format="YYYY-MM-DD"
             :clearable="false"
             class="full-width"
           />
+        </el-form-item>
+
+        <el-form-item label="时段" prop="period">
+          <el-radio-group v-model="form.period">
+            <el-radio v-for="item in MEAL_PERIOD_OPTIONS" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </el-radio>
+          </el-radio-group>
         </el-form-item>
 
         <el-form-item label="饮食" prop="source">
