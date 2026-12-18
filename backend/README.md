@@ -18,13 +18,14 @@
    | `DB_URL` | `jdbc:mysql://localhost:3306/foodrecord?...` |
    | `DB_USERNAME` | `root` |
    | `DB_PASSWORD` | `123456` |
-   | `AUTH_SECRET` | 开发用默认密钥（生产环境必须修改，至少 32 字节） |
+   | `AUTH_SECRET` | 无默认值，必须通过环境变量提供（JWT 签名密钥，至少 32 字节，请勿提交到仓库） |
    | `AUTH_EXPIRE_HOURS` | `168` |
 
 ## 启动
 
 ```bash
 cd backend
+export AUTH_SECRET="$(openssl rand -base64 48)"
 mvn spring-boot:run
 ```
 
@@ -74,7 +75,7 @@ Authorization: Bearer <token>
 ```
 
 - token 为 JWT，默认有效期 168 小时，可通过 `AUTH_EXPIRE_HOURS` 环境变量调整
-- 签名密钥通过 `AUTH_SECRET` 环境变量配置；生产环境请务必修改默认开发密钥（至少 32 字节）
+- 签名密钥通过 `AUTH_SECRET` 环境变量配置，必须显式提供且至少 32 字节，不要写入代码或提交到仓库
 
 ### 饮食 `/api/foods`
 
