@@ -19,6 +19,9 @@ public class Food {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
     @Column(name = "name", nullable = false, length = 50)
     private String name;
 
@@ -47,7 +50,8 @@ public class Food {
     protected Food() {
     }
 
-    public Food(String name, FoodType type, BigDecimal price, BigDecimal carbs, BigDecimal fat, BigDecimal protein) {
+    public Food(Long userId, String name, FoodType type, BigDecimal price, BigDecimal carbs, BigDecimal fat, BigDecimal protein) {
+        this.userId = userId;
         this.name = name;
         this.type = type;
         this.price = price;
@@ -58,6 +62,10 @@ public class Food {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getUserId() {
+        return userId;
     }
 
     public String getName() {

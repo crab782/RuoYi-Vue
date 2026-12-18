@@ -20,6 +20,9 @@ public class FoodRecord {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
     @Column(name = "food_id", nullable = false)
     private Long foodId;
 
@@ -45,7 +48,8 @@ public class FoodRecord {
     protected FoodRecord() {
     }
 
-    public FoodRecord(Long foodId, String foodName, BigDecimal amount, LocalDate recordDate, MealPeriod mealPeriod) {
+    public FoodRecord(Long userId, Long foodId, String foodName, BigDecimal amount, LocalDate recordDate, MealPeriod mealPeriod) {
+        this.userId = userId;
         this.foodId = foodId;
         this.foodName = foodName;
         this.amount = amount;
@@ -55,6 +59,10 @@ public class FoodRecord {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getUserId() {
+        return userId;
     }
 
     public Long getFoodId() {

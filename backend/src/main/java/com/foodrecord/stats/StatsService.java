@@ -35,10 +35,10 @@ public class StatsService {
     }
 
     /**
-     * 按日期汇总每日摄入热量。
+     * 按日期汇总当前用户每日摄入热量。
      * 每条记录视为一份饮食，热量由饮食的碳水/蛋白质/脂肪按 4/4/9 千卡每克换算。
      */
-    public List<DailyCaloriesResponse> dailyCalories(LocalDate startDate, LocalDate endDate) {
+    public List<DailyCaloriesResponse> dailyCalories(Long userId, LocalDate startDate, LocalDate endDate) {
         if (startDate.isAfter(endDate)) {
             throw new IllegalArgumentException("开始日期不能晚于结束日期");
         }
@@ -46,11 +46,13 @@ public class StatsService {
             throw new IllegalArgumentException("日期范围不能超过366天");
         }
 
-        List<FoodRecord> records = recordRepository.findByRecordDateBetween(startDate, endDate);
+        List<FoodRecord> records = recordRepository.findByUserIdAndRecordDateBetween(
+                userId, startDate, endDate
+        );
         Set<Long> foodIds = records.stream()
                 .map(FoodRecord::getFoodId)
                 .collect(Collectors.toSet());
-        Map<Long, Food> foods = foodRepository.findAllById(foodIds).stream()
+        Map<Long, Food> foods = foodRepository.findAllByIdsAndUserId(foodIds, userId).stream()
                 .collect(Collectors.toMap(Food::getId, food -> food));
 
         Map<LocalDate, BigDecimal> totals = new HashMap<>();

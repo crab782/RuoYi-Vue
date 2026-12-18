@@ -33,22 +33,23 @@ public class RecordService {
         this.foodRepository = foodRepository;
     }
 
-    public List<RecordResponse> list() {
-        return recordRepository.findAll().stream()
+    public List<RecordResponse> list(Long userId) {
+        return recordRepository.findByUserId(userId).stream()
                 .sorted(RECORD_ORDER)
                 .map(RecordResponse::from)
                 .toList();
     }
 
-    public RecordResponse get(Long id) {
-        return RecordResponse.from(getEntity(id));
+    public RecordResponse get(Long userId, Long id) {
+        return RecordResponse.from(getEntity(userId, id));
     }
 
     @Transactional
-    public RecordResponse create(RecordRequest request) {
+    public RecordResponse create(Long userId, RecordRequest request) {
         Long foodId = parseId(request.foodId());
-        Food food = getFood(foodId);
+        Food food = getFood(userId, foodId);
         FoodRecord record = new FoodRecord(
+                userId,
                 food.getId(),
                 food.getName(),
                 request.amount(),
@@ -59,7 +60,7 @@ public class RecordService {
     }
 
     @Transactional
-    public List<RecordResponse> createBatch(List<RecordRequest> requests) {
+    public List<RecordResponse> createBatch(Long userId, List<RecordRequest> requests) {
         if (requests == null || requests.isEmpty()) {
             throw new IllegalArgumentException("请至少选择一条记录");
         }
@@ -67,7 +68,7 @@ public class RecordService {
         Set<Long> foodIds = requests.stream()
                 .map(request -> parseId(request.foodId()))
                 .collect(Collectors.toSet());
-        Map<Long, Food> foods = foodRepository.findAllById(foodIds).stream()
+        Map<Long, Food> foods = foodRepository.findAllByIdsAndUserId(foodIds, userId).stream()
                 .collect(Collectors.toMap(Food::getId, Function.identity()));
 
         List<FoodRecord> records = new ArrayList<>(requests.size());
@@ -78,6 +79,7 @@ public class RecordService {
                 throw new NotFoundException("饮食不存在");
             }
             records.add(new FoodRecord(
+                    userId,
                     food.getId(),
                     food.getName(),
                     request.amount(),
@@ -92,10 +94,10 @@ public class RecordService {
     }
 
     @Transactional
-    public RecordResponse update(Long id, RecordRequest request) {
-        FoodRecord record = getEntity(id);
+    public RecordResponse update(Long userId, Long id, RecordRequest request) {
+        FoodRecord record = getEntity(userId, id);
         Long foodId = parseId(request.foodId());
-        Food food = getFood(foodId);
+        Food food = getFood(userId, foodId);
 
         record.setFoodId(food.getId());
         record.setFoodName(food.getName());
@@ -106,13 +108,13 @@ public class RecordService {
         return RecordResponse.from(recordRepository.save(record));
     }
 
-    private FoodRecord getEntity(Long id) {
-        return recordRepository.findById(id)
+    private FoodRecord getEntity(Long userId, Long id) {
+        return recordRepository.findByIdAndUserId(id, userId)
                 .orElseThrow(() -> new NotFoundException("饮食记录不存在"));
     }
 
-    private Food getFood(Long foodId) {
-        return foodRepository.findById(foodId)
+    private Food getFood(Long userId, Long foodId) {
+        return foodRepository.findByIdAndUserId(foodId, userId)
                 .orElseThrow(() -> new NotFoundException("饮食不存在"));
     }
 

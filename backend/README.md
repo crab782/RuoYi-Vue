@@ -4,34 +4,42 @@
 
 ## 运行前准备
 
-1. 初始化数据库（在仓库根目录执行）：
+1. 初始化数据库（在仓库根目录执行，执行后会提示输入 MySQL 密码）：
 
    ```bash
-   docker exec -i mysql8 mysql -uroot -p123456 < sql/schema.sql
+   docker exec -i mysql8 mysql -uroot -p < sql/schema.sql
    ```
 
-2. 默认配置（可用环境变量覆盖）：
+2. 配置环境变量：
 
-   | 环境变量 | 默认值 |
-   | --- | --- |
-   | `SERVER_PORT` | `8080` |
-   | `DB_URL` | `jdbc:mysql://localhost:3306/foodrecord?...` |
-   | `DB_USERNAME` | `root` |
-   | `DB_PASSWORD` | `123456` |
-   | `AUTH_SECRET` | 无默认值，必须通过环境变量提供（JWT 签名密钥，至少 32 字节，请勿提交到仓库） |
-   | `AUTH_EXPIRE_HOURS` | `168` |
+   ```bash
+   cd backend
+   cp .env.example .env
+   # 编辑 .env，填写本地的 DB_PASSWORD、AUTH_SECRET 等
+   ```
+
+   后端启动时会自动读取 `backend/.env`（在 `backend` 目录下运行时也兼容 `./.env`）。`.env` 已加入 `.gitignore`，不会提交到仓库；系统环境变量优先级更高，可随时覆盖。
+
+   | 环境变量 | 默认值 | 说明 |
+   | --- | --- | --- |
+   | `SERVER_PORT` | `8080` | 服务端口 |
+   | `DB_URL` | `jdbc:mysql://localhost:3306/foodrecord?...` | 数据库连接 |
+   | `DB_USERNAME` | `root` | 数据库账号 |
+   | `DB_PASSWORD` | 无 | 数据库密码，必须在 `.env` 或环境变量中提供 |
+   | `AUTH_SECRET` | 无 | JWT 签名密钥，至少 32 字节，必须在 `.env` 或环境变量中提供 |
+   | `AUTH_EXPIRE_HOURS` | `168` | 登录 token 有效期（小时） |
 
 ## 启动
 
 ```bash
 cd backend
-export AUTH_SECRET="$(openssl rand -base64 48)"
 mvn spring-boot:run
 ```
 
-或打包运行：
+或打包运行（在仓库根目录执行同样会自动读取 `backend/.env`）：
 
 ```bash
+cd backend
 mvn -DskipTests package
 java -jar target/foodrecord-backend-0.0.1-SNAPSHOT.jar
 ```
@@ -65,6 +73,7 @@ Authorization: Bearer <token>
 
 - 账号 3-30 个字符，不能包含空格；密码 6-64 个字符
 - 密码使用 **BCrypt** 加密后存入 `app_user.password`，不会保存或返回明文
+- 饮食表 `food` 和饮食记录表 `food_record` 均带有 `user_id`，所有查询、修改、统计都会按当前登录用户隔离；无法访问或引用其他用户的饮食和记录
 - 返回示例：
 
 ```json
