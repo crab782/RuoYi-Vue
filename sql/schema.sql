@@ -56,3 +56,17 @@ CREATE TABLE IF NOT EXISTS `food_record` (
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
   COMMENT = '饮食记录表';
+
+-- ---------------------------------------------------------------------------
+-- 用户表：登录/注册使用，密码使用 BCrypt 加密后存储
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `app_user` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `username` VARCHAR(30) NOT NULL COMMENT '账号',
+  `password` VARCHAR(100) NOT NULL COMMENT 'BCrypt 加密后的密码',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_app_user_username` (`username`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '用户表';

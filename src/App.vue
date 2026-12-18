@@ -1,9 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
-import { Calendar, Food, HomeFilled, List, Tickets, Timer } from '@element-plus/icons-vue'
+import { computed, watch } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import {
+  ArrowDown,
+  Calendar,
+  Food,
+  HomeFilled,
+  List,
+  SwitchButton,
+  Tickets,
+  Timer,
+  UserFilled,
+} from '@element-plus/icons-vue'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+
+const isPublicPage = computed(() => route.meta.public === true)
 
 const activeMenu = computed(() => {
   // 详情页也归属到对应列表/功能菜单
@@ -21,10 +37,36 @@ const activeMenu = computed(() => {
   }
   return '/'
 })
+
+const avatarText = computed(() => (auth.username ? auth.username.slice(0, 1).toUpperCase() : '?'))
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (auth.isLoggedIn && !auth.user) {
+      auth.loadProfile().catch(() => {})
+    }
+  },
+  { immediate: true },
+)
+
+function handleUserCommand(command: string) {
+  if (command === 'profile') {
+    router.push('/profile')
+    return
+  }
+  if (command === 'logout') {
+    auth.logout()
+    ElMessage.success('已退出登录')
+    router.replace('/login')
+  }
+}
 </script>
 
 <template>
-  <el-container class="layout">
+  <RouterView v-if="isPublicPage" />
+
+  <el-container v-else class="layout">
     <el-aside width="220px" class="layout-aside">
       <div class="layout-logo">
         <el-icon :size="22"><Food /></el-icon>
@@ -60,6 +102,32 @@ const activeMenu = computed(() => {
           <span>快速记录</span>
         </el-menu-item>
       </el-menu>
+
+      <div class="layout-user">
+        <el-dropdown
+          trigger="click"
+          placement="top-start"
+          class="user-dropdown"
+          @command="handleUserCommand"
+        >
+          <div class="user-card" :class="{ 'is-active': route.path.startsWith('/profile') }">
+            <el-avatar :size="34" class="user-avatar">{{ avatarText }}</el-avatar>
+            <div class="user-info">
+              <span class="user-name">{{ auth.username || '未登录' }}</span>
+              <span class="user-subtitle">用户中心</span>
+            </div>
+            <el-icon class="user-arrow"><ArrowDown /></el-icon>
+          </div>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="profile" :icon="UserFilled">用户中心</el-dropdown-item>
+              <el-dropdown-item command="logout" :icon="SwitchButton" divided>
+                退出登录
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
     </el-aside>
 
     <el-main class="layout-main">
@@ -113,6 +181,66 @@ const activeMenu = computed(() => {
   width: 3px;
   background-color: #409eff;
   content: '';
+}
+
+.layout-user {
+  padding: 12px;
+  border-top: 1px solid #e4e7ed;
+}
+
+.user-dropdown {
+  display: block;
+  width: 100%;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.user-card:hover,
+.user-card.is-active {
+  background-color: #ecf5ff;
+}
+
+.user-avatar {
+  flex-shrink: 0;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  background-color: #409eff;
+}
+
+.user-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-name {
+  overflow: hidden;
+  color: #303133;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.user-subtitle {
+  color: #909399;
+  font-size: 12px;
+}
+
+.user-arrow {
+  flex-shrink: 0;
+  color: #909399;
+  font-size: 12px;
 }
 
 .layout-main {

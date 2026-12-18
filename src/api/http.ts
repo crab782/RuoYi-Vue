@@ -1,4 +1,5 @@
 import axios, { type AxiosError } from 'axios'
+import { clearToken, getToken } from '@/utils/token'
 
 interface ApiErrorBody {
   message?: string
@@ -12,9 +13,29 @@ const http = axios.create({
   },
 })
 
+http.interceptors.request.use((config) => {
+  const token = getToken()
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
 http.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiErrorBody>) => {
+    const requestUrl = error.config?.url ?? ''
+    const isCredentialRequest =
+      requestUrl.endsWith('/api/auth/login') || requestUrl.endsWith('/api/auth/register')
+
+    if (error.response?.status === 401 && !isCredentialRequest) {
+      clearToken()
+      const currentPath = `${window.location.pathname}${window.location.search}`
+      if (!currentPath.startsWith('/login') && !currentPath.startsWith('/register')) {
+        window.location.replace(`/login?redirect=${encodeURIComponent(currentPath)}`)
+      }
+    }
+
     let message = error.response?.data?.message
 
     if (!message) {

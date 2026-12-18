@@ -42,8 +42,14 @@ VITE_API_BASE_URL=http://192.168.1.100:8080 npm run build
 npm run build
 ```
 
+## 功能
+
+- 登录 / 注册 / 用户中心（JWT 登录态，密码由后端 BCrypt 加密存储）
+- 未登录访问业务页面会自动跳转到登录页，登录后返回原页面
+- 所有数据通过 `/api/**` 请求真实后端，开发环境由 Vite 代理 `/api` 到 `http://localhost:8080`
+
 ## 目录说明
 
-- `src/`：前端源码，接口封装在 `src/api/`
+- `src/`：前端源码，接口封装在 `src/api/`，登录态在 `src/stores/auth.ts`
 - `backend/`：Spring Boot 后端项目
-- `sql/schema.sql`：数据库建表脚本
+- `sql/schema.sql`：数据库建表脚本（含 `app_user` 用户表）
