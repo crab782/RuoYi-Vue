@@ -58,10 +58,6 @@ const calendarDays = computed(() => {
   })
 })
 
-const monthLabel = computed(
-  () => `${currentMonth.value.getFullYear()}年${currentMonth.value.getMonth() + 1}月`,
-)
-
 async function loadRecords() {
   loading.value = true
   try {
@@ -156,8 +152,6 @@ onMounted(loadRecords)
           </div>
         </div>
       </div>
-
-      <p class="review-tip">当前月份：{{ monthLabel }}，点击饮食名称可查看记录详情。</p>
     </div>
   </div>
 </template>
@@ -181,7 +175,7 @@ onMounted(loadRecords)
 }
 
 .review-body {
-  padding: 20px;
+  padding: 12px 16px;
 }
 
 .calendar {
@@ -200,7 +194,7 @@ onMounted(loadRecords)
 }
 
 .weekday {
-  padding: 10px 12px;
+  padding: 6px 12px;
   color: #606266;
   font-size: 13px;
   font-weight: 500;
@@ -221,8 +215,8 @@ onMounted(loadRecords)
 .day-cell {
   display: flex;
   flex-direction: column;
-  min-height: 130px;
-  padding: 8px;
+  min-height: 108px;
+  padding: 6px 8px;
   background-color: #ffffff;
 }
 
@@ -239,17 +233,17 @@ onMounted(loadRecords)
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .day-number {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   color: #303133;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   border-radius: 50%;
 }
@@ -268,7 +262,7 @@ onMounted(loadRecords)
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-height: 0;
 }
 
@@ -277,7 +271,7 @@ onMounted(loadRecords)
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 2px 4px;
+  padding: 1px 4px;
   border-radius: 3px;
   cursor: pointer;
 }
@@ -323,12 +317,6 @@ onMounted(loadRecords)
 
 .more-records {
   padding-left: 24px;
-  color: #909399;
-  font-size: 12px;
-}
-
-.review-tip {
-  margin-top: 12px;
   color: #909399;
   font-size: 12px;
 }

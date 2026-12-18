@@ -6,7 +6,7 @@ import { Calendar, Food, HomeFilled, List, Tickets, Timer } from '@element-plus/
 const route = useRoute()
 
 const activeMenu = computed(() => {
-  // 详情页也归属到对应列表菜单
+  // 详情页也归属到对应列表/功能菜单
   if (route.path.startsWith('/foods')) {
     return '/foods'
   }
