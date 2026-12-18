@@ -41,6 +41,12 @@ const router = createRouter({
       meta: { title: '饮食记录' },
     },
     {
+      path: '/records/review',
+      name: 'record-review',
+      component: () => import('../views/RecordReviewView.vue'),
+      meta: { title: '快速回顾' },
+    },
+    {
       path: '/records/quick',
       name: 'record-quick',
       component: () => import('../views/RecordQuickView.vue'),
