@@ -84,6 +84,22 @@ java -jar target/foodrecord-backend-0.0.1-SNAPSHOT.jar
 - 后端会根据 `foodId` 自动写入饮食名称快照，忽略前端传入的名称
 - 同一饮食同一天同一时段允许多条记录
 
+### 统计 `/api/stats`
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/stats/daily-calories?startDate=&endDate=` | 每日摄入热量汇总，日期格式 `YYYY-MM-DD`，范围最多 366 天 |
+
+- 每条记录按一份饮食计算热量：`碳水 × 4 + 蛋白质 × 4 + 脂肪 × 9`（千卡）
+- 返回范围内每一天（无记录的日期热量为 `0.0`）：
+
+```json
+[
+  { "date": "2026-12-17", "calories": 0.0 },
+  { "date": "2026-12-18", "calories": 540.5 }
+]
+```
+
 ### 其他
 
 - `/api/**` 已开启 CORS，允许任意来源跨域访问（开发阶段）

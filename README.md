@@ -1,48 +1,49 @@
 # foodrecord
 
-This template should help get you started developing with Vue 3 in Vite.
+饮食记录项目：Vue 3 + Vite + Element Plus 前端，Spring Boot 4 + MySQL 8 后端。
 
-## Recommended IDE Setup
+## 本地启动
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+### 1. 初始化数据库
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
+```bash
+docker exec -i mysql8 mysql -uroot -p123456 < sql/schema.sql
 ```
 
-### Compile and Hot-Reload for Development
+### 2. 启动后端（默认 8080）
 
-```sh
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+### 3. 启动前端（默认 5173）
+
+```bash
+npm install
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+前端已移除 localStorage mock，所有数据通过 `/api/**` 请求真实后端。开发环境由 Vite 代理 `/api` 到 `http://localhost:8080`，可用环境变量覆盖：
 
-```sh
+```bash
+VITE_API_PROXY_TARGET=http://localhost:8081 npm run dev
+```
+
+如果前端与后端分开部署，可在构建时指定后端地址：
+
+```bash
+VITE_API_BASE_URL=http://192.168.1.100:8080 npm run build
+```
+
+## 构建
+
+```bash
 npm run build
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+## 目录说明
 
-```sh
-npm run lint
-```
+- `src/`：前端源码，接口封装在 `src/api/`
+- `backend/`：Spring Boot 后端项目
+- `sql/schema.sql`：数据库建表脚本
