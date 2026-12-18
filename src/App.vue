@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import { Food, HomeFilled, List, Tickets } from '@element-plus/icons-vue'
+import { Calendar, Food, HomeFilled, List, Tickets } from '@element-plus/icons-vue'
 
 const route = useRoute()
 
@@ -9,6 +9,9 @@ const activeMenu = computed(() => {
   // 详情页也归属到对应列表菜单
   if (route.path.startsWith('/foods')) {
     return '/foods'
+  }
+  if (route.path.startsWith('/records/quick')) {
+    return '/records/quick'
   }
   if (route.path.startsWith('/records')) {
     return '/records'
@@ -44,6 +47,10 @@ const activeMenu = computed(() => {
         <el-menu-item index="/records">
           <el-icon><Tickets /></el-icon>
           <span>饮食记录</span>
+        </el-menu-item>
+        <el-menu-item index="/records/quick">
+          <el-icon><Calendar /></el-icon>
+          <span>快速记录</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
