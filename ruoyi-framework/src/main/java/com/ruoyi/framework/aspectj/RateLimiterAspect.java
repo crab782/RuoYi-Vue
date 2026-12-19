@@ -1,17 +1,13 @@
 package com.ruoyi.framework.aspectj;
 
 import java.lang.reflect.Method;
-import java.util.Collections;
-import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.enums.LimitType;
@@ -20,7 +16,7 @@ import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.ip.IpUtils;
 
 /**
- * 限流处理
+ * 限流处理（本地内存实现，无需 Redis）
  *
  * @author ruoyi
  */
@@ -30,47 +26,47 @@ public class RateLimiterAspect
 {
     private static final Logger log = LoggerFactory.getLogger(RateLimiterAspect.class);
 
-    private RedisTemplate<Object, Object> redisTemplate;
-
-    private RedisScript<Long> limitScript;
-
-    @Autowired
-    public void setRedisTemplate1(RedisTemplate<Object, Object> redisTemplate)
+    private static class Window
     {
-        this.redisTemplate = redisTemplate;
+        long startTime;
+        long count;
+
+        Window(long startTime, long count)
+        {
+            this.startTime = startTime;
+            this.count = count;
+        }
     }
 
-    @Autowired
-    public void setLimitScript(RedisScript<Long> limitScript)
-    {
-        this.limitScript = limitScript;
-    }
+    /** key -> 当前时间窗口计数 */
+    private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
     @Before("@annotation(rateLimiter)")
     public void doBefore(JoinPoint point, RateLimiter rateLimiter) throws Throwable
     {
         int time = rateLimiter.time();
         int count = rateLimiter.count();
+        if (count <= 0 || time <= 0)
+        {
+            return;
+        }
 
         String combineKey = getCombineKey(rateLimiter, point);
-        List<Object> keys = Collections.singletonList(combineKey);
-        try
-        {
-            Long number = redisTemplate.execute(limitScript, keys, count, time);
-            if (StringUtils.isNull(number) || number.intValue() > count)
+        long now = System.currentTimeMillis();
+        Window window = windows.compute(combineKey, (key, old) -> {
+            if (old == null || now - old.startTime >= time * 1000L || old.count > count)
             {
-                throw new ServiceException("访问过于频繁，请稍候再试");
+                return new Window(now, 1);
             }
-            log.info("限制请求'{}',当前请求'{}',缓存key'{}'", count, number.intValue(), combineKey);
-        }
-        catch (ServiceException e)
+            old.count++;
+            return old;
+        });
+
+        if (window.count > count)
         {
-            throw e;
+            throw new ServiceException("访问过于频繁，请稍候再试");
         }
-        catch (Exception e)
-        {
-            throw new RuntimeException("服务器限流异常，请稍候再试");
-        }
+        log.info("限制请求'{}',当前请求'{}',缓存key'{}'", count, window.count, combineKey);
     }
 
     public String getCombineKey(RateLimiter rateLimiter, JoinPoint point)

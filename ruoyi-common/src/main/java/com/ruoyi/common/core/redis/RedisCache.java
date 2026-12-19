@@ -1,21 +1,27 @@
 package com.ruoyi.common.core.redis;
 
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Iterator;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.regex.Pattern;
+import jakarta.annotation.PreDestroy;
 import org.springframework.data.redis.core.BoundSetOperations;
-import org.springframework.data.redis.core.HashOperations;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Component;
 
 /**
- * spring redis 工具类
+ * 本地内存缓存（无 Redis 版本）
+ *
+ * 为保持与原有 RuoYi 代码兼容，保留 RedisCache 类名和全部方法签名，
+ * 底层改为基于 ConcurrentHashMap 的进程内缓存，支持过期时间。
  *
  * @author ruoyi
  **/
@@ -23,8 +29,59 @@ import org.springframework.stereotype.Component;
 @Component
 public class RedisCache
 {
-    @Autowired
-    public RedisTemplate redisTemplate;
+    /** 缓存条目，expireAt <= 0 表示永不过期 */
+    private static class CacheEntry
+    {
+        volatile Object value;
+        volatile long expireAt;
+
+        CacheEntry(Object value, long expireAt)
+        {
+            this.value = value;
+            this.expireAt = expireAt;
+        }
+
+        boolean isExpired()
+        {
+            return expireAt > 0 && System.currentTimeMillis() > expireAt;
+        }
+    }
+
+    private final ConcurrentHashMap<String, CacheEntry> store = new ConcurrentHashMap<>();
+
+    /** 定期清理过期 key，避免长期运行内存泄漏 */
+    private final ScheduledExecutorService cleaner = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "local-cache-cleaner");
+        t.setDaemon(true);
+        return t;
+    });
+
+    public RedisCache()
+    {
+        cleaner.scheduleAtFixedRate(() -> store.entrySet().removeIf(e -> e.getValue().isExpired()),
+                60, 60, TimeUnit.SECONDS);
+    }
+
+    @PreDestroy
+    public void destroy()
+    {
+        cleaner.shutdownNow();
+    }
+
+    private CacheEntry getEntry(String key)
+    {
+        if (key == null)
+        {
+            return null;
+        }
+        CacheEntry entry = store.get(key);
+        if (entry != null && entry.isExpired())
+        {
+            store.remove(key, entry);
+            return null;
+        }
+        return entry;
+    }
 
     /**
      * 缓存基本的对象，Integer、String、实体类等
@@ -34,7 +91,7 @@ public class RedisCache
      */
     public <T> void setCacheObject(final String key, final T value)
     {
-        redisTemplate.opsForValue().set(key, value);
+        store.put(key, new CacheEntry(value, 0));
     }
 
     /**
@@ -47,7 +104,8 @@ public class RedisCache
      */
     public <T> void setCacheObject(final String key, final T value, final Integer timeout, final TimeUnit timeUnit)
     {
-        redisTemplate.opsForValue().set(key, value, Duration.of(timeout, timeUnit.toChronoUnit()));
+        long expireAt = timeout == null || timeUnit == null ? 0 : System.currentTimeMillis() + timeUnit.toMillis(timeout);
+        store.put(key, new CacheEntry(value, expireAt));
     }
 
     /**
@@ -72,18 +130,33 @@ public class RedisCache
      */
     public boolean expire(final String key, final long timeout, final TimeUnit unit)
     {
-        return redisTemplate.expire(key, Duration.of(timeout, unit.toChronoUnit()));
+        CacheEntry entry = getEntry(key);
+        if (entry == null)
+        {
+            return false;
+        }
+        entry.expireAt = unit.toMillis(timeout) <= 0 ? 0 : System.currentTimeMillis() + unit.toMillis(timeout);
+        return true;
     }
 
     /**
      * 获取有效时间
      *
      * @param key Redis键
-     * @return 有效时间
+     * @return 有效时间（秒），-1 表示永久，-2 表示 key 不存在
      */
     public long getExpire(final String key)
     {
-        return redisTemplate.getExpire(key);
+        CacheEntry entry = getEntry(key);
+        if (entry == null)
+        {
+            return -2;
+        }
+        if (entry.expireAt <= 0)
+        {
+            return -1;
+        }
+        return Math.max(0, (entry.expireAt - System.currentTimeMillis()) / 1000);
     }
 
     /**
@@ -94,7 +167,7 @@ public class RedisCache
      */
     public Boolean hasKey(String key)
     {
-        return redisTemplate.hasKey(key);
+        return getEntry(key) != null;
     }
 
     /**
@@ -105,8 +178,8 @@ public class RedisCache
      */
     public <T> T getCacheObject(final String key)
     {
-        ValueOperations<String, T> operation = redisTemplate.opsForValue();
-        return operation.get(key);
+        CacheEntry entry = getEntry(key);
+        return entry == null ? null : (T) entry.value;
     }
 
     /**
@@ -116,7 +189,7 @@ public class RedisCache
      */
     public boolean deleteObject(final String key)
     {
-        return redisTemplate.delete(key);
+        return key != null && store.remove(key) != null;
     }
 
     /**
@@ -127,7 +200,19 @@ public class RedisCache
      */
     public boolean deleteObject(final Collection collection)
     {
-        return redisTemplate.delete(collection) > 0;
+        if (collection == null || collection.isEmpty())
+        {
+            return false;
+        }
+        boolean removed = false;
+        for (Object key : collection)
+        {
+            if (key != null)
+            {
+                removed |= store.remove(key.toString()) != null;
+            }
+        }
+        return removed;
     }
 
     /**
@@ -139,8 +224,9 @@ public class RedisCache
      */
     public <T> long setCacheList(final String key, final List<T> dataList)
     {
-        Long count = redisTemplate.opsForList().rightPushAll(key, dataList);
-        return count == null ? 0 : count;
+        List<T> list = dataList == null ? new ArrayList<>() : new ArrayList<>(dataList);
+        store.put(key, new CacheEntry(list, 0));
+        return list.size();
     }
 
     /**
@@ -151,25 +237,26 @@ public class RedisCache
      */
     public <T> List<T> getCacheList(final String key)
     {
-        return redisTemplate.opsForList().range(key, 0, -1);
+        CacheEntry entry = getEntry(key);
+        if (entry == null || !(entry.value instanceof List))
+        {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>((List<T>) entry.value);
     }
 
     /**
      * 缓存Set
      *
-     * @param key 缓存键值
+     * @param key 缓存的键值
      * @param dataSet 缓存的数据
      * @return 缓存数据的对象
      */
     public <T> BoundSetOperations<String, T> setCacheSet(final String key, final Set<T> dataSet)
     {
-        BoundSetOperations<String, T> setOperation = redisTemplate.boundSetOps(key);
-        Iterator<T> it = dataSet.iterator();
-        while (it.hasNext())
-        {
-            setOperation.add(it.next());
-        }
-        return setOperation;
+        Set<T> set = dataSet == null ? new LinkedHashSet<>() : new LinkedHashSet<>(dataSet);
+        store.put(key, new CacheEntry(set, 0));
+        return null;
     }
 
     /**
@@ -180,7 +267,12 @@ public class RedisCache
      */
     public <T> Set<T> getCacheSet(final String key)
     {
-        return redisTemplate.opsForSet().members(key);
+        CacheEntry entry = getEntry(key);
+        if (entry == null || !(entry.value instanceof Set))
+        {
+            return new LinkedHashSet<>();
+        }
+        return new LinkedHashSet<>((Set<T>) entry.value);
     }
 
     /**
@@ -191,8 +283,9 @@ public class RedisCache
      */
     public <T> void setCacheMap(final String key, final Map<String, T> dataMap)
     {
-        if (dataMap != null) {
-            redisTemplate.opsForHash().putAll(key, dataMap);
+        if (dataMap != null)
+        {
+            store.put(key, new CacheEntry(new ConcurrentHashMap<>(dataMap), 0));
         }
     }
 
@@ -204,7 +297,28 @@ public class RedisCache
      */
     public <T> Map<String, T> getCacheMap(final String key)
     {
-        return redisTemplate.opsForHash().entries(key);
+        CacheEntry entry = getEntry(key);
+        if (entry == null || !(entry.value instanceof Map))
+        {
+            return new LinkedHashMap<>();
+        }
+        return new LinkedHashMap<>((Map<String, T>) entry.value);
+    }
+
+    private Map<String, Object> getOrCreateMap(String key)
+    {
+        CacheEntry entry = store.compute(key, (k, old) -> {
+            if (old != null && old.isExpired())
+            {
+                old = null;
+            }
+            if (old == null || !(old.value instanceof Map))
+            {
+                return new CacheEntry(new ConcurrentHashMap<String, Object>(), 0);
+            }
+            return old;
+        });
+        return (Map<String, Object>) entry.value;
     }
 
     /**
@@ -216,7 +330,7 @@ public class RedisCache
      */
     public <T> void setCacheMapValue(final String key, final String hKey, final T value)
     {
-        redisTemplate.opsForHash().put(key, hKey, value);
+        getOrCreateMap(key).put(hKey, value);
     }
 
     /**
@@ -228,8 +342,8 @@ public class RedisCache
      */
     public <T> T getCacheMapValue(final String key, final String hKey)
     {
-        HashOperations<String, String, T> opsForHash = redisTemplate.opsForHash();
-        return opsForHash.get(key, hKey);
+        Map<String, Object> map = getOrCreateMap(key);
+        return (T) map.get(hKey);
     }
 
     /**
@@ -241,7 +355,16 @@ public class RedisCache
      */
     public <T> List<T> getMultiCacheMapValue(final String key, final Collection<Object> hKeys)
     {
-        return redisTemplate.opsForHash().multiGet(key, hKeys);
+        Map<String, Object> map = getOrCreateMap(key);
+        List<T> result = new ArrayList<>();
+        if (hKeys != null)
+        {
+            for (Object hKey : hKeys)
+            {
+                result.add((T) map.get(String.valueOf(hKey)));
+            }
+        }
+        return result;
     }
 
     /**
@@ -253,17 +376,65 @@ public class RedisCache
      */
     public boolean deleteCacheMapValue(final String key, final String hKey)
     {
-        return redisTemplate.opsForHash().delete(key, hKey) > 0;
+        CacheEntry entry = getEntry(key);
+        if (entry == null || !(entry.value instanceof Map))
+        {
+            return false;
+        }
+        return ((Map<String, Object>) entry.value).remove(hKey) != null;
     }
 
     /**
      * 获得缓存的基本对象列表
      *
-     * @param pattern 字符串前缀
+     * @param pattern 字符串前缀/通配符
      * @return 对象列表
      */
     public Collection<String> keys(final String pattern)
     {
-        return redisTemplate.keys(pattern);
+        if (pattern == null)
+        {
+            return Collections.emptySet();
+        }
+        Pattern regex = globToRegex(pattern);
+        Set<String> matched = new LinkedHashSet<>();
+        for (Map.Entry<String, CacheEntry> e : store.entrySet())
+        {
+            if (e.getValue().isExpired())
+            {
+                store.remove(e.getKey(), e.getValue());
+                continue;
+            }
+            if (regex.matcher(e.getKey()).matches())
+            {
+                matched.add(e.getKey());
+            }
+        }
+        return matched;
+    }
+
+    private static Pattern globToRegex(String glob)
+    {
+        StringBuilder sb = new StringBuilder("^");
+        for (char c : glob.toCharArray())
+        {
+            switch (c)
+            {
+                case '*':
+                    sb.append(".*");
+                    break;
+                case '?':
+                    sb.append('.');
+                    break;
+                default:
+                    if ("\\[]{}()+^$|.".indexOf(c) >= 0)
+                    {
+                        sb.append('\\');
+                    }
+                    sb.append(c);
+            }
+        }
+        sb.append('$');
+        return Pattern.compile(sb.toString());
     }
 }

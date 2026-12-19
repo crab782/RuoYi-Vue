@@ -1,5 +1,6 @@
 package com.ruoyi.web.controller.monitor;
 
+import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -9,21 +10,20 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisCallback;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.alibaba.fastjson2.JSON;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.core.domain.AjaxResult;
-import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.system.domain.SysCache;
 
 /**
- * 缓存监控
+ * 缓存监控（本地内存缓存实现，无需 Redis）
  * 
  * @author ruoyi
  */
@@ -32,7 +32,7 @@ import com.ruoyi.system.domain.SysCache;
 public class CacheController
 {
     @Autowired
-    private RedisTemplate<String, String> redisTemplate;
+    private RedisCache redisCache;
 
     private final static List<SysCache> caches = new ArrayList<SysCache>();
     {
@@ -45,28 +45,31 @@ public class CacheController
         caches.add(new SysCache(CacheConstants.PWD_ERR_CNT_KEY, "密码错误次数"));
     }
 
-    @SuppressWarnings("deprecation")
     @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
     @GetMapping()
     public AjaxResult getInfo() throws Exception
     {
-        Properties info = (Properties) redisTemplate.execute((RedisCallback<Object>) connection -> connection.info());
-        Properties commandStats = (Properties) redisTemplate.execute((RedisCallback<Object>) connection -> connection.info("commandstats"));
-        Object dbSize = redisTemplate.execute((RedisCallback<Object>) connection -> connection.dbSize());
+        Collection<String> allKeys = redisCache.keys("*");
+        long uptimeMillis = ManagementFactory.getRuntimeMXBean().getUptime();
+
+        Properties info = new Properties();
+        info.setProperty("redis_version", "local-memory");
+        info.setProperty("redis_mode", "standalone");
+        info.setProperty("tcp_port", "");
+        info.setProperty("connected_clients", "1");
+        info.setProperty("uptime_in_days", String.valueOf(uptimeMillis / (1000 * 60 * 60 * 24)));
+        info.setProperty("used_memory_human", "0");
+        info.setProperty("used_cpu_user_children", "0");
+        info.setProperty("maxmemory_human", "0");
+        info.setProperty("aof_enabled", "0");
+        info.setProperty("rdb_last_bgsave_status", "ok");
+        info.setProperty("instantaneous_input_kbps", "0");
+        info.setProperty("instantaneous_output_kbps", "0");
 
         Map<String, Object> result = new HashMap<>(3);
         result.put("info", info);
-        result.put("dbSize", dbSize);
-
-        List<Map<String, String>> pieList = new ArrayList<>();
-        commandStats.stringPropertyNames().forEach(key -> {
-            Map<String, String> data = new HashMap<>(2);
-            String property = commandStats.getProperty(key);
-            data.put("name", StringUtils.removeStart(key, "cmdstat_"));
-            data.put("value", StringUtils.substringBetween(property, "calls=", ",usec"));
-            pieList.add(data);
-        });
-        result.put("commandStats", pieList);
+        result.put("dbSize", allKeys != null ? allKeys.size() : 0);
+        result.put("commandStats", new ArrayList<>());
         return AjaxResult.success(result);
     }
 
@@ -81,15 +84,16 @@ public class CacheController
     @GetMapping("/getKeys/{cacheName}")
     public AjaxResult getCacheKeys(@PathVariable String cacheName)
     {
-        Set<String> cacheKeys = redisTemplate.keys(cacheName + "*");
-        return AjaxResult.success(new TreeSet<>(cacheKeys));
+        Set<String> cacheKeys = new TreeSet<>(redisCache.keys(cacheName + "*"));
+        return AjaxResult.success(cacheKeys);
     }
 
     @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
     @GetMapping("/getValue/{cacheName}/{cacheKey}")
     public AjaxResult getCacheValue(@PathVariable String cacheName, @PathVariable String cacheKey)
     {
-        String cacheValue = redisTemplate.opsForValue().get(cacheKey);
+        Object value = redisCache.getCacheObject(cacheKey);
+        String cacheValue = value == null ? null : (value instanceof String ? (String) value : JSON.toJSONString(value));
         SysCache sysCache = new SysCache(cacheName, cacheKey, cacheValue);
         return AjaxResult.success(sysCache);
     }
@@ -98,8 +102,8 @@ public class CacheController
     @DeleteMapping("/clearCacheName/{cacheName}")
     public AjaxResult clearCacheName(@PathVariable String cacheName)
     {
-        Collection<String> cacheKeys = redisTemplate.keys(cacheName + "*");
-        redisTemplate.delete(cacheKeys);
+        Collection<String> cacheKeys = redisCache.keys(cacheName + "*");
+        redisCache.deleteObject(cacheKeys);
         return AjaxResult.success();
     }
 
@@ -107,7 +111,7 @@ public class CacheController
     @DeleteMapping("/clearCacheKey/{cacheKey}")
     public AjaxResult clearCacheKey(@PathVariable String cacheKey)
     {
-        redisTemplate.delete(cacheKey);
+        redisCache.deleteObject(cacheKey);
         return AjaxResult.success();
     }
 
@@ -115,8 +119,8 @@ public class CacheController
     @DeleteMapping("/clearCacheAll")
     public AjaxResult clearCacheAll()
     {
-        Collection<String> cacheKeys = redisTemplate.keys("*");
-        redisTemplate.delete(cacheKeys);
+        Collection<String> cacheKeys = redisCache.keys("*");
+        redisCache.deleteObject(cacheKeys);
         return AjaxResult.success();
     }
 }
