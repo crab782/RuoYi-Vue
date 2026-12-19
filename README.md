@@ -20,6 +20,37 @@
 * 内置强大代码生成器，一键生成前后端代码（java、vue、xml、sql），支持 CRUD 下载。
 * 阿里云折扣场：[点我进入](http://aly.ruoyi.vip)，腾讯云秒杀场：[点我进入](http://txy.ruoyi.vip)&nbsp;&nbsp;
 
+## 本地构建与运行
+
+> 以下命令均在项目根目录执行，运行前请确保 MySQL、Redis 已启动，并已根据 `.env.example` 创建 `.env` 配置文件。
+
+### 后端
+
+```bash
+# 复制环境变量模板并填写本地配置
+cp .env.example .env
+
+# 打包后端（跳过测试）
+mvn -q -DskipTests package
+
+# 启动后端（默认端口 8080）
+java -jar ruoyi-admin/target/ruoyi-admin.jar
+
+# 需要后台运行时
+nohup java -jar ruoyi-admin/target/ruoyi-admin.jar > logs/ruoyi-admin.log 2>&1 &
+```
+
+打包产物位于：`ruoyi-admin/target/ruoyi-admin.jar`。`application.yml` 会从项目根目录的 `.env`（或上级目录 `.env`）加载 MySQL、Redis、JWT 密钥等配置。
+
+### 前端
+
+```bash
+cd RuoYi-Vue3
+npm install
+npm run dev          # 开发环境，默认端口 5173
+npm run build:prod   # 生产构建
+```
+
 # 版本分支
 
 RuoYi-Vue 后端项目提供 Spring Boot 2.x / 3.x / 4.x 多版本分支的并行维护
