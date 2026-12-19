@@ -48,5 +48,4 @@ nbdist/
 
 ### Environment ###
 .env
-.env.*
 !.env.example

@@ -46,9 +46,9 @@ nohup java -jar ruoyi-admin/target/ruoyi-admin.jar > logs/ruoyi-admin.log 2>&1 &
 
 ```bash
 cd RuoYi-Vue3
-npm install
-npm run dev          # 开发环境，默认端口 5173
-npm run build:prod   # 生产构建
+npm install -g yarn
+yarn
+yarn dev
 ```
 
 # 版本分支
