@@ -1,62 +1,58 @@
 <template>
   <div class="app-container review-page">
-    <el-card shadow="never" v-loading="loading">
-      <template #header>
-        <div class="review-header">
-          <span class="review-title">{{ monthTitle }}</span>
-          <div class="month-controls">
-            <el-button size="small" :icon="ArrowLeft" @click="changeMonth(-1)">后退</el-button>
-            <el-button-group class="month-buttons">
-              <el-button
-                v-for="month in recentMonths"
-                :key="month.key"
-                size="small"
-                :type="month.key === selectedMonthKey ? 'primary' : 'default'"
-                @click="selectMonth(month.date)"
-              >
-                {{ month.label }}
-              </el-button>
-            </el-button-group>
-            <el-button size="small" :icon="ArrowRight" :disabled="!canGoNext" @click="changeMonth(1)">
-              前进
-            </el-button>
-            <el-date-picker
-              v-model="currentDate"
-              type="month"
-              size="small"
-              placeholder="选择月份"
-              format="YYYY年MM月"
-              :clearable="false"
-              :disabled-date="disableFutureMonth"
-              class="month-picker"
-            />
+    <div class="review-header mb8">
+      <span class="review-title">{{ monthTitle }}</span>
+      <div class="month-controls">
+        <el-button size="small" :icon="ArrowLeft" @click="changeMonth(-1)">后退</el-button>
+        <el-button-group class="month-buttons">
+          <el-button
+            v-for="month in recentMonths"
+            :key="month.key"
+            size="small"
+            :type="month.key === selectedMonthKey ? 'primary' : 'default'"
+            @click="selectMonth(month.date)"
+          >
+            {{ month.label }}
+          </el-button>
+        </el-button-group>
+        <el-button size="small" :icon="ArrowRight" :disabled="!canGoNext" @click="changeMonth(1)">
+          前进
+        </el-button>
+        <el-date-picker
+          v-model="currentDate"
+          type="month"
+          size="small"
+          placeholder="选择月份"
+          format="YYYY年MM月"
+          :clearable="false"
+          :disabled-date="disableFutureMonth"
+          class="month-picker"
+        />
+      </div>
+    </div>
+
+    <el-calendar v-model="currentDate" v-loading="loading">
+      <template #date-cell="{ data }">
+        <div
+          class="calendar-cell"
+          :class="{ 'is-other-month': data.type !== 'current-month' }"
+          :title="`查看 ${data.day} 的饮食详情`"
+          @click="goToDayDetail(data.day)"
+        >
+          <div class="calendar-day">{{ getDayNumber(data.day) }}</div>
+          <div v-if="recordsByDate[data.day]?.length" class="record-list">
+            <div
+              v-for="(name, index) in recordsByDate[data.day]"
+              :key="`${data.day}-${index}`"
+              class="record-name"
+              :title="name"
+            >
+              {{ name }}
+            </div>
           </div>
         </div>
       </template>
-
-      <el-calendar v-model="currentDate">
-        <template #date-cell="{ data }">
-          <div
-            class="calendar-cell"
-            :class="{ 'is-other-month': data.type !== 'current-month' }"
-            :title="`查看 ${data.day} 的饮食详情`"
-            @click="goToDayDetail(data.day)"
-          >
-            <div class="calendar-day">{{ getDayNumber(data.day) }}</div>
-            <div v-if="recordsByDate[data.day]?.length" class="record-list">
-              <div
-                v-for="(name, index) in recordsByDate[data.day]"
-                :key="`${data.day}-${index}`"
-                class="record-name"
-                :title="name"
-              >
-                {{ name }}
-              </div>
-            </div>
-          </div>
-        </template>
-      </el-calendar>
-    </el-card>
+    </el-calendar>
   </div>
 </template>
 

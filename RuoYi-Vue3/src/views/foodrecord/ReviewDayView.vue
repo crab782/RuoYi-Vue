@@ -1,35 +1,31 @@
 <template>
   <div class="app-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <span>饮食回顾 · {{ date }} 详情</span>
-          <el-button :icon="ArrowLeft" @click="goBack">返回日历</el-button>
-        </div>
-      </template>
+    <div class="day-header mb8">
+      <span class="day-title">饮食回顾 · {{ date }} 详情</span>
+      <el-button :icon="ArrowLeft" @click="goBack">返回日历</el-button>
+    </div>
 
-      <el-table v-loading="loading" :data="dayRecords" row-key="id">
-        <el-table-column prop="period" label="时段" width="110" align="center">
-          <template #default="{ row }">
-            <el-tag disable-transitions>{{ getMealPeriodLabel(row.period) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="foodName" label="名称" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="amount" label="金额" width="130" align="center">
-          <template #default="{ row }">¥{{ formatAmount(row.amount) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="160" align="center">
-          <template #default="{ row }">
-            <el-button link type="primary" icon="View" @click="goToDetail(row)">详情</el-button>
-            <el-button link type="primary" icon="Edit" @click="goToEdit(row)">修改</el-button>
-          </template>
-        </el-table-column>
-
-        <template #empty>
-          <el-empty description="当日暂无饮食记录" :image-size="90" />
+    <el-table v-loading="loading" :data="dayRecords" row-key="id">
+      <el-table-column prop="period" label="时段" width="110" align="center">
+        <template #default="{ row }">
+          <el-tag disable-transitions>{{ getMealPeriodLabel(row.period) }}</el-tag>
         </template>
-      </el-table>
-    </el-card>
+      </el-table-column>
+      <el-table-column prop="foodName" label="名称" min-width="200" show-overflow-tooltip />
+      <el-table-column prop="amount" label="金额" width="130" align="center">
+        <template #default="{ row }">¥{{ formatAmount(row.amount) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="160" align="center">
+        <template #default="{ row }">
+          <el-button link type="primary" icon="View" @click="goToDetail(row)">详情</el-button>
+          <el-button link type="primary" icon="Edit" @click="goToEdit(row)">修改</el-button>
+        </template>
+      </el-table-column>
+
+      <template #empty>
+        <el-empty description="当日暂无饮食记录" :image-size="90" />
+      </template>
+    </el-table>
   </div>
 </template>
 
@@ -97,9 +93,15 @@ watch(date, loadRecords, { immediate: true })
 </script>
 
 <style scoped>
-.card-header {
+.day-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.day-title {
+  color: #303133;
+  font-size: 16px;
+  font-weight: 600;
 }
 </style>

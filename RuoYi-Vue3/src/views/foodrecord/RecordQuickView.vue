@@ -432,15 +432,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="app-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="card-header">
-          <span>快速记录</span>
-          <el-button :icon="ArrowLeft" link type="primary" @click="goBack">返回列表</el-button>
-        </div>
-      </template>
+    <div class="quick-header mb8">
+      <span class="quick-title">快速记录</span>
+      <el-button :icon="ArrowLeft" link type="primary" @click="goBack">返回列表</el-button>
+    </div>
 
-      <div v-loading="loading" class="quick-body">
+    <div v-loading="loading" class="quick-body">
       <el-form
         ref="formRef"
         :model="form"
@@ -679,16 +676,21 @@ onBeforeUnmount(() => {
           新饮食：{{ form.name }} · ¥{{ form.price.toFixed(2) }}
         </span>
       </div>
-      </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.card-header {
+.quick-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.quick-title {
+  color: #303133;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .quick-body {
