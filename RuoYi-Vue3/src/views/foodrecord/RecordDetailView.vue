@@ -30,24 +30,28 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Edit } from '@element-plus/icons-vue'
 import { fetchRecord, getMealPeriodLabel, type FoodRecord } from '@/api/foodrecord/record'
 import { formatAmount } from '@/utils/foodrecord/format'
 
-const props = defineProps<{ id: string }>()
+const route = useRoute()
 const router = useRouter()
+const recordId = computed(() => String(route.params.id ?? ''))
 
 const record = ref<FoodRecord | null>(null)
 const loading = ref(false)
 const errorMessage = ref('')
 
 async function loadRecord() {
+  if (!recordId.value) {
+    return
+  }
   loading.value = true
   errorMessage.value = ''
   try {
-    record.value = await fetchRecord(props.id)
+    record.value = await fetchRecord(recordId.value)
   } catch (error) {
     record.value = null
     errorMessage.value = error instanceof Error ? error.message : '加载饮食记录失败'
@@ -61,10 +65,10 @@ function goBack() {
 }
 
 function goToEdit() {
-  router.push(`/foodrecord/records/${props.id}/edit`)
+  router.push(`/foodrecord/records/${recordId.value}/edit`)
 }
 
-onMounted(loadRecord)
+watch(recordId, loadRecord, { immediate: true })
 </script>
 
 <style scoped>
