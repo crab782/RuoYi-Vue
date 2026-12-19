@@ -5,11 +5,21 @@
         <div class="review-header">
           <span class="review-title">{{ monthTitle }}</span>
           <div class="month-controls">
-            <el-button-group>
-              <el-button size="small" @click="changeMonth(-1)">上个月</el-button>
-              <el-button size="small" @click="goCurrentMonth">本月</el-button>
-              <el-button size="small" @click="changeMonth(1)">下个月</el-button>
+            <el-button size="small" :icon="ArrowLeft" @click="changeMonth(-1)">后退</el-button>
+            <el-button-group class="month-buttons">
+              <el-button
+                v-for="month in recentMonths"
+                :key="month.key"
+                size="small"
+                :type="month.key === selectedMonthKey ? 'primary' : 'default'"
+                @click="selectMonth(month.date)"
+              >
+                {{ month.label }}
+              </el-button>
             </el-button-group>
+            <el-button size="small" :icon="ArrowRight" :disabled="!canGoNext" @click="changeMonth(1)">
+              前进
+            </el-button>
             <el-date-picker
               v-model="currentDate"
               type="month"
@@ -17,6 +27,7 @@
               placeholder="选择月份"
               format="YYYY年MM月"
               :clearable="false"
+              :disabled-date="disableFutureMonth"
               class="month-picker"
             />
           </div>
@@ -47,25 +58,53 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { fetchRecords, type FoodRecord } from '@/api/foodrecord/record'
 
 const currentDate = ref(new Date())
 const records = ref<FoodRecord[]>([])
 const loading = ref(false)
 
+function formatMonthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+const today = new Date()
+const currentMonthKey = formatMonthKey(today)
+const selectedMonthKey = computed(() => formatMonthKey(currentDate.value))
+const canGoNext = computed(() => selectedMonthKey.value < currentMonthKey)
+
+/** 动态生成最近 6 个月（只包含当前月及过去月份，不显示未来月份） */
+const recentMonths = Array.from({ length: 6 }, (_, index) => {
+  const date = new Date(today.getFullYear(), today.getMonth() - (5 - index), 1)
+  return {
+    key: formatMonthKey(date),
+    label: `${date.getMonth() + 1}月`,
+    date,
+  }
+})
+
 const monthTitle = computed(
   () => `${currentDate.value.getFullYear()}年${currentDate.value.getMonth() + 1}月`,
 )
 
 function changeMonth(offset: number) {
-  const next = new Date(currentDate.value)
-  next.setDate(1)
-  next.setMonth(next.getMonth() + offset)
+  const next = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() + offset, 1)
+  if (offset > 0 && formatMonthKey(next) > currentMonthKey) {
+    return
+  }
   currentDate.value = next
 }
 
-function goCurrentMonth() {
-  currentDate.value = new Date()
+function selectMonth(date: Date) {
+  currentDate.value = new Date(date)
+}
+
+function disableFutureMonth(date: Date): boolean {
+  return (
+    date.getFullYear() > today.getFullYear() ||
+    (date.getFullYear() === today.getFullYear() && date.getMonth() > today.getMonth())
+  )
 }
 
 /** 按日期归类饮食记录名称 */
@@ -119,6 +158,7 @@ onMounted(loadRecords)
 .month-controls {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
