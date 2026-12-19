@@ -38,7 +38,7 @@ insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component,
 values (2009, '饮食记录详情', 2000, 9, 'records/:id', 'foodrecord/RecordDetailView', '', 'RecordDetail', 1, 0, 'C', '1', '0', 'foodrecord:record:query', '#', 'admin', sysdate(), '', null, '饮食记录详情');
 
 insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
-values (2010, '快速记录', 2000, 10, 'records/quick', 'foodrecord/RecordQuickView', '', 'RecordQuick', 1, 0, 'C', '1', '0', 'foodrecord:record:add', '#', 'admin', sysdate(), '', null, '快速记录');
+values (2010, '快速记录', 2000, 4, 'records/quick', 'foodrecord/RecordQuickView', '', 'RecordQuick', 1, 0, 'C', '0', '0', 'foodrecord:record:add', 'time', 'admin', sysdate(), '', null, '快速记录');
 
 -- 普通角色授权
 insert into sys_role_menu (role_id, menu_id)
