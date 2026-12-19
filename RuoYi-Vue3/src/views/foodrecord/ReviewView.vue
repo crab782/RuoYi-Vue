@@ -36,7 +36,12 @@
 
       <el-calendar v-model="currentDate">
         <template #date-cell="{ data }">
-          <div class="calendar-cell" :class="{ 'is-other-month': data.type !== 'current-month' }">
+          <div
+            class="calendar-cell"
+            :class="{ 'is-other-month': data.type !== 'current-month' }"
+            :title="`查看 ${data.day} 的饮食详情`"
+            @click="goToDayDetail(data.day)"
+          >
             <div class="calendar-day">{{ getDayNumber(data.day) }}</div>
             <div v-if="recordsByDate[data.day]?.length" class="record-list">
               <div
@@ -57,11 +62,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { fetchRecords, type FoodRecord } from '@/api/foodrecord/record'
 
-const currentDate = ref(new Date())
+const route = useRoute()
+const router = useRouter()
 const records = ref<FoodRecord[]>([])
 const loading = ref(false)
 
@@ -71,6 +78,17 @@ function formatMonthKey(date: Date): string {
 
 const today = new Date()
 const currentMonthKey = formatMonthKey(today)
+
+function resolveInitialMonth(): Date {
+  const month = route.query.month
+  if (typeof month === 'string' && /^\d{4}-\d{2}$/.test(month) && month <= currentMonthKey) {
+    const [year, monthNumber] = month.split('-').map(Number)
+    return new Date(year, monthNumber - 1, 1)
+  }
+  return new Date()
+}
+
+const currentDate = ref(resolveInitialMonth())
 const selectedMonthKey = computed(() => formatMonthKey(currentDate.value))
 const canGoNext = computed(() => selectedMonthKey.value < currentMonthKey)
 
@@ -124,6 +142,13 @@ const recordsByDate = computed<Record<string, string[]>>(() => {
 
 function getDayNumber(day: string): number {
   return Number(day.slice(8, 10))
+}
+
+function goToDayDetail(day: string) {
+  router.push({
+    path: `/foodrecord/review/${day}`,
+    query: { month: day.slice(0, 7) },
+  })
 }
 
 async function loadRecords() {
@@ -193,6 +218,11 @@ onMounted(loadRecords)
   flex-direction: column;
   gap: 4px;
   min-height: 82px;
+  cursor: pointer;
+}
+
+.calendar-cell:hover .calendar-day {
+  color: #409eff;
 }
 
 .calendar-day {

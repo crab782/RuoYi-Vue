@@ -43,6 +43,9 @@ values (2010, '快速记录', 2000, 4, 'records/quick', 'foodrecord/RecordQuickV
 insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
 values (2011, '饮食回顾', 2000, 5, 'review', 'foodrecord/ReviewView', '', 'FoodReview', 1, 0, 'C', '0', '0', 'foodrecord:record:list', 'date-range', 'admin', sysdate(), '', null, '饮食回顾菜单');
 
+insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+values (2012, '饮食回顾详情', 2000, 6, 'review/:date', 'foodrecord/ReviewDayView', '', 'FoodReviewDay', 1, 0, 'C', '1', '0', 'foodrecord:record:list', '#', 'admin', sysdate(), '', null, '饮食回顾当日详情');
+
 -- 普通角色授权
 insert into sys_role_menu (role_id, menu_id)
-select 2, menu_id from sys_menu where menu_id between 2000 and 2011;
+select 2, menu_id from sys_menu where menu_id between 2000 and 2012;
