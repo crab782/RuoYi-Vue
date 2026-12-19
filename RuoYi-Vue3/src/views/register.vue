@@ -118,7 +118,7 @@ const registerRules = {
 
 const codeUrl = ref<string>("")
 const loading = ref<boolean>(false)
-const captchaEnabled = ref<boolean>(true)
+const captchaEnabled = ref<boolean>(false)
 
 function handleRegister(): void {
   proxy.$refs.registerRef.validate((valid: boolean) => {

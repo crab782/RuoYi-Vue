@@ -38,6 +38,11 @@ create table if not exists foodrecord_record (
 ) engine=InnoDB default charset=utf8mb4 comment='饮食记录-记录表';
 
 -- ----------------------------
+-- 关闭登录验证码（登录页不显示，后端不校验验证码）
+-- ----------------------------
+update sys_config set config_value = 'false' where config_key = 'sys.account.captchaEnabled';
+
+-- ----------------------------
 -- 忽略并隐藏 RuoYi 原有业务菜单（后端接口与代码保留，仅侧边栏不展示）
 -- ----------------------------
 update sys_menu set visible = '1' where menu_id in (1, 2, 3, 4);
