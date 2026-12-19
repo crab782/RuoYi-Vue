@@ -46,6 +46,9 @@ values (2011, '饮食回顾', 2000, 5, 'review', 'foodrecord/ReviewView', '', 'F
 insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
 values (2012, '饮食回顾详情', 2000, 6, 'review/:date', 'foodrecord/ReviewDayView', '', 'FoodReviewDay', 1, 0, 'C', '1', '0', 'foodrecord:record:list', '#', 'admin', sysdate(), '', null, '饮食回顾当日详情');
 
+insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+values (2013, '个人中心', 2000, 7, 'profile', 'system/user/profile/index', '', 'FoodProfile', 1, 0, 'C', '0', '0', '', 'user', 'admin', sysdate(), '', null, '个人中心（资料与修改密码）');
+
 -- 普通角色授权
 insert into sys_role_menu (role_id, menu_id)
-select 2, menu_id from sys_menu where menu_id between 2000 and 2012;
+select 2, menu_id from sys_menu where menu_id between 2000 and 2013;
