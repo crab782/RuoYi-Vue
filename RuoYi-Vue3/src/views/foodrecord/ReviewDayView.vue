@@ -8,43 +8,27 @@
         </div>
       </template>
 
-      <div v-loading="loading" class="day-detail">
-        <el-row :gutter="20">
-          <el-col
-            v-for="period in MEAL_PERIOD_OPTIONS"
-            :key="period.value"
-            :xs="24"
-            :lg="12"
-            class="mb20"
-          >
-            <el-card shadow="never" class="period-card">
-              <template #header>
-                <div class="period-header">
-                  <span class="period-title">{{ period.label }}</span>
-                  <span class="period-count">{{ recordsByPeriod[period.value].length }} 条</span>
-                </div>
-              </template>
+      <el-table v-loading="loading" :data="dayRecords" row-key="id">
+        <el-table-column prop="period" label="时段" width="110" align="center">
+          <template #default="{ row }">
+            <el-tag disable-transitions>{{ getMealPeriodLabel(row.period) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="foodName" label="名称" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="amount" label="金额" width="130" align="center">
+          <template #default="{ row }">¥{{ formatAmount(row.amount) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="160" align="center">
+          <template #default="{ row }">
+            <el-button link type="primary" icon="View" @click="goToDetail(row)">详情</el-button>
+            <el-button link type="primary" icon="Edit" @click="goToEdit(row)">修改</el-button>
+          </template>
+        </el-table-column>
 
-              <el-table :data="recordsByPeriod[period.value]" row-key="id" size="small">
-                <el-table-column prop="foodName" label="名称" min-width="150" show-overflow-tooltip />
-                <el-table-column prop="amount" label="金额" width="95" align="center">
-                  <template #default="{ row }">¥{{ formatAmount(row.amount) }}</template>
-                </el-table-column>
-                <el-table-column label="操作" width="150" align="center">
-                  <template #default="{ row }">
-                    <el-button link type="primary" icon="View" @click="goToDetail(row)">详情</el-button>
-                    <el-button link type="primary" icon="Edit" @click="goToEdit(row)">修改</el-button>
-                  </template>
-                </el-table-column>
-
-                <template #empty>
-                  <el-empty description="暂无饮食记录" :image-size="60" />
-                </template>
-              </el-table>
-            </el-card>
-          </el-col>
-        </el-row>
-      </div>
+        <template #empty>
+          <el-empty description="当日暂无饮食记录" :image-size="90" />
+        </template>
+      </el-table>
     </el-card>
   </div>
 </template>
@@ -57,8 +41,8 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import {
   MEAL_PERIOD_OPTIONS,
   fetchRecords,
+  getMealPeriodLabel,
   type FoodRecord,
-  type MealPeriod,
 } from '@/api/foodrecord/record'
 import { formatAmount } from '@/utils/foodrecord/format'
 
@@ -69,17 +53,17 @@ const date = computed(() => String(route.params.date ?? ''))
 const records = ref<FoodRecord[]>([])
 const loading = ref(false)
 
-const recordsByPeriod = computed<Record<MealPeriod, FoodRecord[]>>(() => {
-  const grouped = {} as Record<MealPeriod, FoodRecord[]>
+/** 当日记录按早餐、午餐、晚餐、夜宵顺序排列 */
+const dayRecords = computed<FoodRecord[]>(() => {
+  const result: FoodRecord[] = []
   MEAL_PERIOD_OPTIONS.forEach((period) => {
-    grouped[period.value] = []
+    records.value.forEach((record) => {
+      if (record.date === date.value && record.period === period.value) {
+        result.push(record)
+      }
+    })
   })
-  records.value.forEach((record) => {
-    if (record.date === date.value && grouped[record.period]) {
-      grouped[record.period].push(record)
-    }
-  })
-  return grouped
+  return result
 })
 
 async function loadRecords() {
@@ -117,30 +101,5 @@ watch(date, loadRecords, { immediate: true })
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.day-detail {
-  min-height: 160px;
-}
-
-.period-card {
-  height: 100%;
-}
-
-.period-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.period-title {
-  color: #303133;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.period-count {
-  color: #909399;
-  font-size: 13px;
 }
 </style>
