@@ -1,12 +1,28 @@
 <template>
   <div class="app-container review-page">
-    <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button type="primary" plain icon="Refresh" :loading="loading" @click="loadRecords">刷新</el-button>
-      </el-col>
-    </el-row>
-
     <el-card shadow="never" v-loading="loading">
+      <template #header>
+        <div class="review-header">
+          <span class="review-title">{{ monthTitle }}</span>
+          <div class="month-controls">
+            <el-button-group>
+              <el-button size="small" @click="changeMonth(-1)">上个月</el-button>
+              <el-button size="small" @click="goCurrentMonth">本月</el-button>
+              <el-button size="small" @click="changeMonth(1)">下个月</el-button>
+            </el-button-group>
+            <el-date-picker
+              v-model="currentDate"
+              type="month"
+              size="small"
+              placeholder="选择月份"
+              format="YYYY年MM月"
+              :clearable="false"
+              class="month-picker"
+            />
+          </div>
+        </div>
+      </template>
+
       <el-calendar v-model="currentDate">
         <template #date-cell="{ data }">
           <div class="calendar-cell" :class="{ 'is-other-month': data.type !== 'current-month' }">
@@ -36,6 +52,21 @@ import { fetchRecords, type FoodRecord } from '@/api/foodrecord/record'
 const currentDate = ref(new Date())
 const records = ref<FoodRecord[]>([])
 const loading = ref(false)
+
+const monthTitle = computed(
+  () => `${currentDate.value.getFullYear()}年${currentDate.value.getMonth() + 1}月`,
+)
+
+function changeMonth(offset: number) {
+  const next = new Date(currentDate.value)
+  next.setDate(1)
+  next.setMonth(next.getMonth() + offset)
+  currentDate.value = next
+}
+
+function goCurrentMonth() {
+  currentDate.value = new Date()
+}
 
 /** 按日期归类饮食记录名称 */
 const recordsByDate = computed<Record<string, string[]>>(() => {
@@ -71,8 +102,36 @@ onMounted(loadRecords)
 </script>
 
 <style scoped>
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.review-title {
+  color: #303133;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.month-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.month-picker {
+  width: 150px;
+}
+
+.review-page :deep(.el-calendar__header) {
+  display: none;
+}
+
 .review-page :deep(.el-calendar__body) {
-  padding: 12px 0 0;
+  padding: 0;
 }
 
 .review-page :deep(.el-calendar-table .el-calendar-day) {
