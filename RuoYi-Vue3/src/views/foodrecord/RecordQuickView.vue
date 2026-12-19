@@ -780,8 +780,6 @@ onBeforeUnmount(() => {
 }
 
 .matrix-wrap {
-  max-height: 540px;
-  overflow: auto;
   border: 1px solid #dcdfe6;
   border-radius: 4px;
 }
