@@ -134,6 +134,10 @@ onMounted(loadRecords)
   padding: 0;
 }
 
+.review-page :deep(.el-calendar-table thead) {
+  display: none;
+}
+
 .review-page :deep(.el-calendar-table .el-calendar-day) {
   height: auto;
   min-height: 96px;
