@@ -85,10 +85,15 @@ const matchingRecords = computed(() => {
   )
 })
 
-/** 当前所选饮食已有记录的单元格 */
-const existingKeys = computed(
-  () => new Set(matchingRecords.value.map((record) => cellKey(record.date, record.period))),
-)
+/** 当前所选饮食在各日期+时段的已有记录条数 */
+const existingCounts = computed(() => {
+  const counts = new Map<string, number>()
+  matchingRecords.value.forEach((record) => {
+    const key = cellKey(record.date, record.period)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  })
+  return counts
+})
 
 const currentMonthKey = computed(
   () => `${form.month.getFullYear()}-${String(form.month.getMonth() + 1).padStart(2, '0')}`,
@@ -148,8 +153,12 @@ function isSelected(dateKey: string, period: MealPeriod): boolean {
   return selected.value.has(cellKey(dateKey, period))
 }
 
+function getExistingCount(dateKey: string, period: MealPeriod): number {
+  return existingCounts.value.get(cellKey(dateKey, period)) ?? 0
+}
+
 function isExisting(dateKey: string, period: MealPeriod): boolean {
-  return existingKeys.value.has(cellKey(dateKey, period))
+  return getExistingCount(dateKey, period) > 0
 }
 
 function columnKeys(period: MealPeriod): string[] {
@@ -566,6 +575,15 @@ onBeforeUnmount(() => {
         </el-form-item>
       </el-form>
 
+      <el-alert
+        v-if="form.source === 'existing' && form.foodId && matchingRecords.length > 0"
+        class="existing-tip"
+        type="success"
+        :closable="false"
+        show-icon
+        :title="`该饮食已有 ${matchingRecords.length} 条记录，当前月 ${currentMonthExistingCount} 条；同一天同一时段仍可继续添加`"
+      />
+
       <div class="matrix-toolbar">
         <div class="matrix-summary">
           已选 <strong>{{ selectedCount }}</strong> 个新增时段
@@ -590,7 +608,7 @@ onBeforeUnmount(() => {
         <span class="legend-swatch"></span>
         <span>
           已记录：该饮食共有 {{ matchingRecords.length }} 条记录，当前月已有
-          {{ currentMonthExistingCount }} 条，仍可重复添加
+          {{ currentMonthExistingCount }} 条；绿色格子中的数字表示该时段已有条数，仍可重复添加
         </span>
         <el-button v-if="latestOtherMonth" link type="primary" @click="jumpToMonth(latestOtherMonth)">
           查看 {{ latestOtherMonth }} 的记录
@@ -635,9 +653,10 @@ onBeforeUnmount(() => {
                   selected: isSelected(day.dateKey, period.value),
                   existing: isExisting(day.dateKey, period.value),
                 }"
+                :data-existing="getExistingCount(day.dateKey, period.value) || undefined"
                 :title="
                   isExisting(day.dateKey, period.value)
-                    ? '该饮食在这个时段已有记录，可重复添加'
+                    ? `该饮食在这个时段已有 ${getExistingCount(day.dateKey, period.value)} 条记录，可继续添加`
                     : ''
                 "
                 @mousedown="onCellMouseDown(rowIndex, colIndex, $event)"
@@ -706,8 +725,10 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.new-food-tip {
+.new-food-tip,
+.existing-tip {
   margin-bottom: 18px;
+  max-width: 680px;
 }
 
 .matrix-toolbar {
@@ -836,7 +857,8 @@ onBeforeUnmount(() => {
 .matrix td.existing::after {
   color: #67c23a;
   font-size: 11px;
-  content: '已记录';
+  font-weight: 600;
+  content: attr(data-existing) '条';
 }
 
 .matrix td.selected {
