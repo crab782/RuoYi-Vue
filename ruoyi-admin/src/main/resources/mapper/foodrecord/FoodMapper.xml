@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.foodrecord.mapper.FoodMapper">
+
+    <resultMap type="com.ruoyi.foodrecord.domain.Food" id="FoodResult">
+        <id property="id" column="id" />
+        <result property="userId" column="user_id" />
+        <result property="name" column="name" />
+        <result property="type" column="type" />
+        <result property="price" column="price" />
+        <result property="carbs" column="carbs" />
+        <result property="fat" column="fat" />
+        <result property="protein" column="protein" />
+        <result property="createBy" column="create_by" />
+        <result property="updateBy" column="update_by" />
+    </resultMap>
+
+    <sql id="selectFoodVo">
+        select id, user_id, name, type, price, carbs, fat, protein, create_by, update_by
+        from foodrecord_food
+    </sql>
+
+    <select id="selectFoodList" resultMap="FoodResult">
+        <include refid="selectFoodVo" />
+        <where>
+            user_id = #{userId}
+            <if test="keyword != null and keyword != ''">
+                and name like concat('%', #{keyword}, '%')
+            </if>
+            <if test="type != null and type != ''">
+                and type = #{type}
+            </if>
+        </where>
+        order by id desc
+    </select>
+
+    <select id="selectFoodById" resultMap="FoodResult">
+        <include refid="selectFoodVo" />
+        where id = #{id} and user_id = #{userId}
+    </select>
+
+    <insert id="insertFood" parameterType="com.ruoyi.foodrecord.domain.Food" useGeneratedKeys="true" keyProperty="id">
+        insert into foodrecord_food (user_id, name, type, price, carbs, fat, protein, create_by)
+        values (#{userId}, #{name}, #{type}, #{price}, #{carbs}, #{fat}, #{protein}, #{createBy})
+    </insert>
+
+    <update id="updateFood" parameterType="com.ruoyi.foodrecord.domain.Food">
+        update foodrecord_food
+        set name = #{name},
+            type = #{type},
+            price = #{price},
+            carbs = #{carbs},
+            fat = #{fat},
+            protein = #{protein},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where id = #{id} and user_id = #{userId}
+    </update>
+
+</mapper>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.foodrecord.mapper.FoodRecordMapper">
+
+    <resultMap type="com.ruoyi.foodrecord.domain.FoodRecord" id="FoodRecordResult">
+        <id property="id" column="id" />
+        <result property="userId" column="user_id" />
+        <result property="foodId" column="food_id" />
+        <result property="foodName" column="food_name" />
+        <result property="amount" column="amount" />
+        <result property="date" column="record_date" />
+        <result property="period" column="meal_period" />
+        <result property="createBy" column="create_by" />
+        <result property="updateBy" column="update_by" />
+    </resultMap>
+
+    <sql id="selectRecordVo">
+        select id, user_id, food_id, food_name, amount, record_date, meal_period, create_by, update_by
+        from foodrecord_record
+    </sql>
+
+    <select id="selectRecordList" resultMap="FoodRecordResult">
+        <include refid="selectRecordVo" />
+        where user_id = #{userId}
+        order by record_date desc,
+                 field(meal_period, 'breakfast', 'lunch', 'dinner', 'lateNight'),
+                 id desc
+    </select>
+
+    <select id="selectRecordById" resultMap="FoodRecordResult">
+        <include refid="selectRecordVo" />
+        where id = #{id} and user_id = #{userId}
+    </select>
+
+    <insert id="insertRecord" parameterType="com.ruoyi.foodrecord.domain.FoodRecord" useGeneratedKeys="true" keyProperty="id">
+        insert into foodrecord_record (user_id, food_id, food_name, amount, record_date, meal_period, create_by)
+        values (#{userId}, #{foodId}, #{foodName}, #{amount}, #{date}, #{period}, #{createBy})
+    </insert>
+
+    <update id="updateRecord" parameterType="com.ruoyi.foodrecord.domain.FoodRecord">
+        update foodrecord_record
+        set food_id = #{foodId},
+            food_name = #{foodName},
+            amount = #{amount},
+            record_date = #{date},
+            meal_period = #{period},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where id = #{id} and user_id = #{userId}
+    </update>
+
+</mapper>
