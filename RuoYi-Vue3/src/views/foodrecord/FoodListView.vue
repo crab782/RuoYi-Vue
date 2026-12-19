@@ -55,6 +55,9 @@
       <el-table-column prop="protein" label="蛋白质" width="110" align="center">
         <template #default="{ row }">{{ row.protein.toFixed(1) }} g</template>
       </el-table-column>
+      <el-table-column prop="calories" label="热量" width="120" align="center">
+        <template #default="{ row }">{{ row.calories.toFixed(1) }} kcal</template>
+      </el-table-column>
       <el-table-column label="操作" width="160" align="center" class-name="small-padding fixed-width">
         <template #default="{ row }">
           <el-button link type="primary" icon="View" @click="goToDetail(row)">详情</el-button>

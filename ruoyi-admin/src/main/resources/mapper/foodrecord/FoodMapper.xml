@@ -13,12 +13,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="carbs" column="carbs" />
         <result property="fat" column="fat" />
         <result property="protein" column="protein" />
+        <result property="calories" column="calories" />
         <result property="createBy" column="create_by" />
         <result property="updateBy" column="update_by" />
     </resultMap>
 
     <sql id="selectFoodVo">
-        select id, user_id, name, type, price, carbs, fat, protein, create_by, update_by
+        select id, user_id, name, type, price, carbs, fat, protein, calories, create_by, update_by
         from foodrecord_food
     </sql>
 
@@ -42,8 +43,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <insert id="insertFood" parameterType="com.ruoyi.foodrecord.domain.Food" useGeneratedKeys="true" keyProperty="id">
-        insert into foodrecord_food (user_id, name, type, price, carbs, fat, protein, create_by)
-        values (#{userId}, #{name}, #{type}, #{price}, #{carbs}, #{fat}, #{protein}, #{createBy})
+        insert into foodrecord_food (user_id, name, type, price, carbs, fat, protein, calories, create_by)
+        values (#{userId}, #{name}, #{type}, #{price}, #{carbs}, #{fat}, #{protein}, #{calories}, #{createBy})
     </insert>
 
     <update id="updateFood" parameterType="com.ruoyi.foodrecord.domain.Food">
@@ -54,6 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             carbs = #{carbs},
             fat = #{fat},
             protein = #{protein},
+            calories = #{calories},
             update_by = #{updateBy},
             update_time = sysdate()
         where id = #{id} and user_id = #{userId}

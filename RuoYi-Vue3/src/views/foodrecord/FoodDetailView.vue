@@ -27,6 +27,7 @@
           <el-descriptions-item label="碳水">{{ food.carbs.toFixed(1) }} g</el-descriptions-item>
           <el-descriptions-item label="脂肪">{{ food.fat.toFixed(1) }} g</el-descriptions-item>
           <el-descriptions-item label="蛋白质">{{ food.protein.toFixed(1) }} g</el-descriptions-item>
+          <el-descriptions-item label="热量">{{ food.calories.toFixed(1) }} kcal</el-descriptions-item>
         </el-descriptions>
       </div>
     </el-card>

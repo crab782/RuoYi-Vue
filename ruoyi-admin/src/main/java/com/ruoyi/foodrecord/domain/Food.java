@@ -42,6 +42,9 @@ public class Food
     @DecimalMin(value = "0", message = "蛋白质不能小于0")
     private BigDecimal protein;
 
+    /** 热量（千卡），由碳水/脂肪/蛋白质自动计算 */
+    private BigDecimal calories;
+
     @JsonIgnore
     private String createBy;
 
@@ -126,6 +129,16 @@ public class Food
     public void setProtein(BigDecimal protein)
     {
         this.protein = protein;
+    }
+
+    public BigDecimal getCalories()
+    {
+        return calories;
+    }
+
+    public void setCalories(BigDecimal calories)
+    {
+        this.calories = calories;
     }
 
     public String getCreateBy()

@@ -13,9 +13,11 @@ export interface Food {
   fat: number
   /** 蛋白质（克） */
   protein: number
+  /** 热量（千卡），后端按碳水/脂肪/蛋白质自动计算 */
+  calories: number
 }
 
-export type FoodPayload = Omit<Food, 'id'>
+export type FoodPayload = Omit<Food, 'id' | 'calories'>
 
 export interface FoodQuery {
   keyword?: string
@@ -35,6 +37,12 @@ export function getFoodTypeTagType(type: FoodType): 'warning' | 'success' {
   return type === 'takeout' ? 'warning' : 'success'
 }
 
+/** 按碳水 4 kcal/g、脂肪 9 kcal/g、蛋白质 4 kcal/g 估算热量（千卡） */
+export function calculateCalories(carbs: number, fat: number, protein: number): number {
+  const value = (Number(carbs) || 0) * 4 + (Number(fat) || 0) * 9 + (Number(protein) || 0) * 4
+  return Math.round(value * 10) / 10
+}
+
 // ---------------------------------------------------------------------------
 // 后端接口：对应 com.ruoyi.foodrecord.controller.FoodController
 // ---------------------------------------------------------------------------
@@ -47,6 +55,7 @@ interface BackendFood {
   carbs: number | string
   fat: number | string
   protein: number | string
+  calories: number | string
 }
 
 function normalizeFood(raw: BackendFood): Food {
@@ -58,6 +67,7 @@ function normalizeFood(raw: BackendFood): Food {
     carbs: Number(raw.carbs) || 0,
     fat: Number(raw.fat) || 0,
     protein: Number(raw.protein) || 0,
+    calories: Number(raw.calories) || 0,
   }
 }
 

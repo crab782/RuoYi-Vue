@@ -77,6 +77,13 @@
           <span class="unit">克</span>
         </el-form-item>
 
+        <el-form-item label="热量">
+          <div class="calories-preview">
+            <span class="calories-value">{{ caloriesPreview.toFixed(1) }} kcal</span>
+            <span class="calories-tip">按碳水 4 kcal/g、脂肪 9 kcal/g、蛋白质 4 kcal/g 自动计算</span>
+          </div>
+        </el-form-item>
+
         <el-form-item>
           <el-button type="primary" :loading="saving" @click="handleSubmit">保存</el-button>
           <el-button :disabled="saving" @click="handleCancel">取消</el-button>
@@ -93,6 +100,7 @@ import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import {
   FOOD_TYPE_OPTIONS,
+  calculateCalories,
   createFood,
   fetchFood,
   updateFood,
@@ -118,6 +126,8 @@ const form = reactive<FoodPayload>({
   fat: 0,
   protein: 0,
 })
+
+const caloriesPreview = computed(() => calculateCalories(form.carbs, form.fat, form.protein))
 
 const rules: FormRules<FoodPayload> = {
   name: [{ required: true, message: '请输入饮食名称', trigger: 'blur' }],
@@ -214,5 +224,22 @@ onMounted(() => {
 .unit {
   margin-left: 8px;
   color: #606266;
+}
+
+.calories-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.calories-value {
+  color: #e6a23c;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.calories-tip {
+  color: #909399;
+  font-size: 12px;
 }
 </style>

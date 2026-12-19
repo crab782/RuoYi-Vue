@@ -10,6 +10,7 @@ create table if not exists foodrecord_food (
   carbs       decimal(8,1)  not null default 0.0   comment '碳水（克）',
   fat         decimal(8,1)  not null default 0.0   comment '脂肪（克）',
   protein     decimal(8,1)  not null default 0.0   comment '蛋白质（克）',
+  calories    decimal(8,1)  not null default 0.0   comment '热量（千卡）',
   create_by   varchar(64)  default ''              comment '创建者',
   create_time datetime     default current_timestamp comment '创建时间',
   update_by   varchar(64)  default ''              comment '更新者',
