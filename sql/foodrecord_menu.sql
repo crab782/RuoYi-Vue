@@ -51,4 +51,11 @@ values (2013, '个人中心', 2000, 7, 'profile', 'system/user/profile/index', '
 
 -- 普通角色授权
 insert into sys_role_menu (role_id, menu_id)
-select 2, menu_id from sys_menu where menu_id between 2000 and 2013;
+select 2, menu_id from sys_menu where menu_id between 2000 and 2014;
+
+-- 自定义字段页面菜单（隐藏路由，通过饮食列表页按钮进入）
+delete from sys_role_menu where menu_id = 2014;
+delete from sys_menu where menu_id = 2014;
+
+insert into sys_menu (menu_id, menu_name, parent_id, order_num, path, component, query, route_name, is_frame, is_cache, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark)
+values (2014, '自定义字段', 2000, 8, 'foods/fields', 'foodrecord/FoodFieldConfigView', '', 'FoodFieldConfig', 1, 0, 'C', '1', '0', 'foodrecord:field:list', 'edit', 'admin', sysdate(), '', null, '饮食列表自定义字段配置');

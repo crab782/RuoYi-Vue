@@ -84,6 +84,53 @@
           </div>
         </el-form-item>
 
+        <el-form-item
+          v-for="field in fields"
+          :key="field.id"
+          :label="field.fieldName"
+          :prop="`customFields.${field.fieldKey}`"
+          :rules="getFieldRules(field)"
+        >
+          <el-input
+            v-if="field.fieldType === 'text'"
+            v-model="form.customFields[field.fieldKey]"
+            :placeholder="`请输入${field.fieldName}`"
+            maxlength="100"
+          />
+          <el-input
+            v-else-if="field.fieldType === 'textarea'"
+            v-model="form.customFields[field.fieldKey]"
+            type="textarea"
+            :rows="3"
+            :placeholder="`请输入${field.fieldName}`"
+            maxlength="500"
+            show-word-limit
+          />
+          <el-input-number
+            v-else-if="field.fieldType === 'number'"
+            v-model="form.customFields[field.fieldKey]"
+            controls-position="right"
+            class="number-input"
+          />
+          <el-date-picker
+            v-else-if="field.fieldType === 'date'"
+            v-model="form.customFields[field.fieldKey]"
+            type="date"
+            value-format="YYYY-MM-DD"
+            :placeholder="`请选择${field.fieldName}`"
+            class="full-width"
+          />
+          <el-select
+            v-else-if="field.fieldType === 'select'"
+            v-model="form.customFields[field.fieldKey]"
+            :placeholder="`请选择${field.fieldName}`"
+            clearable
+            class="full-width"
+          >
+            <el-option v-for="option in field.options" :key="option" :label="option" :value="option" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item>
           <el-button type="primary" :loading="saving" @click="handleSubmit">保存</el-button>
           <el-button :disabled="saving" @click="handleCancel">取消</el-button>
@@ -105,7 +152,19 @@ import {
   fetchFood,
   updateFood,
   type FoodPayload,
+  type FoodType,
 } from '@/api/foodrecord/food'
+import { fetchFoodFields, type FoodField } from '@/api/foodrecord/field'
+
+interface FoodFormState {
+  name: string
+  type: FoodType
+  price: number
+  carbs: number
+  fat: number
+  protein: number
+  customFields: Record<string, any>
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -117,19 +176,21 @@ const pageTitle = computed(() => (isEdit.value ? '修改饮食' : '新增饮食'
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 const saving = ref(false)
+const fields = ref<FoodField[]>([])
 
-const form = reactive<FoodPayload>({
+const form = reactive<FoodFormState>({
   name: '',
   type: 'takeout',
   price: 0,
   carbs: 0,
   fat: 0,
   protein: 0,
+  customFields: {},
 })
 
 const caloriesPreview = computed(() => calculateCalories(form.carbs, form.fat, form.protein))
 
-const rules: FormRules<FoodPayload> = {
+const rules: FormRules = {
   name: [{ required: true, message: '请输入饮食名称', trigger: 'blur' }],
   type: [{ required: true, message: '请选择饮食类型', trigger: 'change' }],
   price: [{ required: true, message: '请输入价格', trigger: 'blur' }],
@@ -138,8 +199,36 @@ const rules: FormRules<FoodPayload> = {
   protein: [{ required: true, message: '请输入蛋白质含量', trigger: 'blur' }],
 }
 
+function getFieldRules(field: FoodField) {
+  if (!field.required) {
+    return []
+  }
+  const trigger = ['select', 'date'].includes(field.fieldType) ? 'change' : 'blur'
+  const action = ['select', 'date'].includes(field.fieldType) ? '请选择' : '请输入'
+  return [{ required: true, message: `${action}${field.fieldName}`, trigger }]
+}
+
+function defaultValue(field: FoodField) {
+  return field.fieldType === 'number' ? undefined : ''
+}
+
+function initFieldDefaults() {
+  fields.value.forEach((field) => {
+    if (!(field.fieldKey in form.customFields)) {
+      form.customFields[field.fieldKey] = defaultValue(field)
+    }
+  })
+}
+
+async function loadFields() {
+  try {
+    fields.value = await fetchFoodFields('0')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '加载自定义字段失败')
+  }
+}
+
 async function loadFood() {
-  loading.value = true
   try {
     const food = await fetchFood(foodId.value)
     form.name = food.name
@@ -148,11 +237,11 @@ async function loadFood() {
     form.carbs = food.carbs
     form.fat = food.fat
     form.protein = food.protein
+    form.customFields = { ...(food.customFields ?? {}) }
+    initFieldDefaults()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '加载饮食信息失败')
     router.replace('/foodrecord/foods')
-  } finally {
-    loading.value = false
   }
 }
 
@@ -175,6 +264,7 @@ async function handleSubmit() {
       carbs: form.carbs,
       fat: form.fat,
       protein: form.protein,
+      customFields: { ...form.customFields },
     }
 
     const food = isEdit.value
@@ -198,9 +288,17 @@ function goBack() {
   router.push('/foodrecord/foods')
 }
 
-onMounted(() => {
-  if (isEdit.value) {
-    loadFood()
+onMounted(async () => {
+  loading.value = true
+  try {
+    await loadFields()
+    if (isEdit.value) {
+      await loadFood()
+    } else {
+      initFieldDefaults()
+    }
+  } finally {
+    loading.value = false
   }
 })
 </script>
@@ -224,6 +322,10 @@ onMounted(() => {
 .unit {
   margin-left: 8px;
   color: #606266;
+}
+
+.full-width {
+  width: 100%;
 }
 
 .calories-preview {

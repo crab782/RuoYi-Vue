@@ -31,6 +31,9 @@
       <el-col :span="1.5">
         <el-button type="primary" plain icon="Plus" @click="goToCreate">新建饮食</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button type="warning" plain :icon="Setting" @click="goToFieldConfig">自定义字段</el-button>
+      </el-col>
       <right-toolbar v-model:showSearch="showSearch" @queryTable="loadFoods" />
     </el-row>
 
@@ -58,6 +61,15 @@
       <el-table-column prop="calories" label="热量" width="120" align="center">
         <template #default="{ row }">{{ row.calories.toFixed(1) }} kcal</template>
       </el-table-column>
+      <el-table-column
+        v-for="field in enabledFields"
+        :key="field.id"
+        :label="field.fieldName"
+        :min-width="field.fieldType === 'textarea' ? 180 : 120"
+        show-overflow-tooltip
+      >
+        <template #default="{ row }">{{ getCustomFieldText(row, field) }}</template>
+      </el-table-column>
       <el-table-column label="操作" width="160" align="center" class-name="small-padding fixed-width">
         <template #default="{ row }">
           <el-button link type="primary" icon="View" @click="goToDetail(row)">详情</el-button>
@@ -76,6 +88,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Setting } from '@element-plus/icons-vue'
 import {
   FOOD_TYPE_OPTIONS,
   fetchFoods,
@@ -84,6 +97,7 @@ import {
   type Food,
   type FoodQuery,
 } from '@/api/foodrecord/food'
+import { fetchFoodFields, type FoodField } from '@/api/foodrecord/field'
 
 const router = useRouter()
 
@@ -95,7 +109,16 @@ const query = reactive<FoodQuery>({
 })
 
 const foods = ref<Food[]>([])
+const enabledFields = ref<FoodField[]>([])
 const loading = ref(false)
+
+async function loadFields() {
+  try {
+    enabledFields.value = await fetchFoodFields('0')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '加载自定义字段失败')
+  }
+}
 
 async function loadFoods() {
   loading.value = true
@@ -106,6 +129,14 @@ async function loadFoods() {
   } finally {
     loading.value = false
   }
+}
+
+function getCustomFieldText(row: Food, field: FoodField): string {
+  const value = row.customFields?.[field.fieldKey]
+  if (value === undefined || value === null || value === '') {
+    return '-'
+  }
+  return String(value)
 }
 
 function handleSearch() {
@@ -130,5 +161,12 @@ function goToEdit(food: Food) {
   router.push(`/foodrecord/foods/${food.id}/edit`)
 }
 
-onMounted(loadFoods)
+function goToFieldConfig() {
+  router.push('/foodrecord/foods/fields')
+}
+
+onMounted(() => {
+  loadFields()
+  loadFoods()
+})
 </script>

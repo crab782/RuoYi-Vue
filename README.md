@@ -31,7 +31,7 @@
 cp .env.example .env
 
 # 打包后端（跳过测试）
-mvn -q -DskipTests package
+mvn -DskipTests package
 
 # 启动后端（默认端口 8080）
 java -jar ruoyi-admin/target/ruoyi-admin.jar

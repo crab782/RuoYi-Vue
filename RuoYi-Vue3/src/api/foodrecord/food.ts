@@ -2,6 +2,9 @@ import request from '@/utils/request'
 
 export type FoodType = 'takeout' | 'cooking'
 
+export type CustomFieldValue = string | number | boolean | null | undefined
+export type CustomFieldValues = Record<string, CustomFieldValue>
+
 export interface Food {
   id: string
   name: string
@@ -13,11 +16,15 @@ export interface Food {
   fat: number
   /** 蛋白质（克） */
   protein: number
-  /** 热量（千卡），后端按碳水/脂肪/蛋白质自动计算 */
+  /** 热量（千卡），由碳水/脂肪/蛋白质自动计算 */
   calories: number
+  /** 自定义字段值 */
+  customFields: CustomFieldValues
 }
 
-export type FoodPayload = Omit<Food, 'id' | 'calories'>
+export type FoodPayload = Omit<Food, 'id' | 'calories' | 'customFields'> & {
+  customFields?: CustomFieldValues
+}
 
 export interface FoodQuery {
   keyword?: string
@@ -37,14 +44,14 @@ export function getFoodTypeTagType(type: FoodType): 'warning' | 'success' {
   return type === 'takeout' ? 'warning' : 'success'
 }
 
-/** 按碳水 4 kcal/g、脂肪 9 kcal/g、蛋白质 4 kcal/g 估算热量（千卡） */
+/** 按碳水 4 kcal/g、脂肪 9 kcal/g、蛋白质 4 kcal/g 计算热量（千卡） */
 export function calculateCalories(carbs: number, fat: number, protein: number): number {
   const value = (Number(carbs) || 0) * 4 + (Number(fat) || 0) * 9 + (Number(protein) || 0) * 4
   return Math.round(value * 10) / 10
 }
 
 // ---------------------------------------------------------------------------
-// 后端接口：对应 com.ruoyi.foodrecord.controller.FoodController
+// 后端接口，对应 com.ruoyi.foodrecord.controller.FoodController
 // ---------------------------------------------------------------------------
 
 interface BackendFood {
@@ -56,6 +63,22 @@ interface BackendFood {
   fat: number | string
   protein: number | string
   calories: number | string
+  customData?: string | null
+}
+
+function parseCustomFields(raw: string | null | undefined): CustomFieldValues {
+  if (!raw) {
+    return {}
+  }
+  try {
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as CustomFieldValues
+    }
+  } catch {
+    // ignore invalid json
+  }
+  return {}
 }
 
 function normalizeFood(raw: BackendFood): Food {
@@ -68,6 +91,19 @@ function normalizeFood(raw: BackendFood): Food {
     fat: Number(raw.fat) || 0,
     protein: Number(raw.protein) || 0,
     calories: Number(raw.calories) || 0,
+    customFields: parseCustomFields(raw.customData),
+  }
+}
+
+function toBackendPayload(payload: FoodPayload) {
+  return {
+    name: payload.name,
+    type: payload.type,
+    price: payload.price,
+    carbs: payload.carbs,
+    fat: payload.fat,
+    protein: payload.protein,
+    customData: JSON.stringify(payload.customFields ?? {}),
   }
 }
 
@@ -105,7 +141,7 @@ export async function createFood(payload: FoodPayload): Promise<Food> {
   const res: any = await request({
     url: '/foodrecord/food',
     method: 'post',
-    data: payload,
+    data: toBackendPayload(payload),
   })
   return normalizeFood(res.data as BackendFood)
 }
@@ -114,7 +150,7 @@ export async function updateFood(id: string, payload: FoodPayload): Promise<Food
   const res: any = await request({
     url: `/foodrecord/food/${id}`,
     method: 'put',
-    data: payload,
+    data: toBackendPayload(payload),
   })
   return normalizeFood(res.data as BackendFood)
 }

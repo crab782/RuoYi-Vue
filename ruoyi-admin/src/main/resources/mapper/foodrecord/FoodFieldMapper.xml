@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.foodrecord.mapper.FoodFieldMapper">
+
+    <resultMap type="com.ruoyi.foodrecord.domain.FoodField" id="FoodFieldResult">
+        <id property="id" column="id" />
+        <result property="userId" column="user_id" />
+        <result property="fieldKey" column="field_key" />
+        <result property="fieldName" column="field_name" />
+        <result property="fieldType" column="field_type" />
+        <result property="required" column="required" />
+        <result property="options" column="options" />
+        <result property="sortOrder" column="sort_order" />
+        <result property="status" column="status" />
+        <result property="createBy" column="create_by" />
+        <result property="updateBy" column="update_by" />
+    </resultMap>
+
+    <sql id="selectFieldVo">
+        select id, user_id, field_key, field_name, field_type, required, options, sort_order, status, create_by, update_by
+        from foodrecord_food_field
+    </sql>
+
+    <select id="selectFieldList" resultMap="FoodFieldResult">
+        <include refid="selectFieldVo" />
+        <where>
+            user_id = #{userId}
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+        order by sort_order asc, id asc
+    </select>
+
+    <select id="selectFieldById" resultMap="FoodFieldResult">
+        <include refid="selectFieldVo" />
+        where id = #{id} and user_id = #{userId}
+    </select>
+
+    <select id="selectFieldByKey" resultMap="FoodFieldResult">
+        <include refid="selectFieldVo" />
+        where user_id = #{userId} and field_key = #{fieldKey}
+        limit 1
+    </select>
+
+    <insert id="insertField" parameterType="com.ruoyi.foodrecord.domain.FoodField" useGeneratedKeys="true" keyProperty="id">
+        insert into foodrecord_food_field (user_id, field_key, field_name, field_type, required, options, sort_order, status, create_by)
+        values (#{userId}, #{fieldKey}, #{fieldName}, #{fieldType}, #{required}, #{options}, #{sortOrder}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateField" parameterType="com.ruoyi.foodrecord.domain.FoodField">
+        update foodrecord_food_field
+        set field_name = #{fieldName},
+            field_type = #{fieldType},
+            required = #{required},
+            options = #{options},
+            sort_order = #{sortOrder},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = sysdate()
+        where id = #{id} and user_id = #{userId}
+    </update>
+
+    <delete id="deleteField">
+        delete from foodrecord_food_field
+        where id = #{id} and user_id = #{userId}
+    </delete>
+
+</mapper>

@@ -39,6 +39,7 @@ public class FoodService
         food.setCreateBy(username);
         food.setName(food.getName().trim());
         food.setCalories(calculateCalories(food));
+        food.setCustomData(normalizeCustomData(food.getCustomData()));
         foodMapper.insertFood(food);
         return food;
     }
@@ -51,6 +52,7 @@ public class FoodService
         food.setUpdateBy(username);
         food.setName(food.getName().trim());
         food.setCalories(calculateCalories(food));
+        food.setCustomData(normalizeCustomData(food.getCustomData()));
         if (foodMapper.updateFood(food) <= 0)
         {
             throw new ServiceException("修改饮食失败");
@@ -61,6 +63,15 @@ public class FoodService
     /**
      * 按碳水 4 kcal/g、脂肪 9 kcal/g、蛋白质 4 kcal/g 估算热量（千卡）
      */
+    private String normalizeCustomData(String customData)
+    {
+        if (customData == null || customData.trim().isEmpty())
+        {
+            return "{}";
+        }
+        return customData.trim();
+    }
+
     private BigDecimal calculateCalories(Food food)
     {
         BigDecimal carbs = food.getCarbs() == null ? BigDecimal.ZERO : food.getCarbs();

@@ -45,6 +45,10 @@ public class Food
     /** 热量（千卡），由碳水/脂肪/蛋白质自动计算 */
     private BigDecimal calories;
 
+    /** 自定义字段值（JSON 字符串） */
+    @Size(max = 20000, message = "自定义字段内容过长")
+    private String customData;
+
     @JsonIgnore
     private String createBy;
 
@@ -139,6 +143,16 @@ public class Food
     public void setCalories(BigDecimal calories)
     {
         this.calories = calories;
+    }
+
+    public String getCustomData()
+    {
+        return customData;
+    }
+
+    public void setCustomData(String customData)
+    {
+        this.customData = customData;
     }
 
     public String getCreateBy()

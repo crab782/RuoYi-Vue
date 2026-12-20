@@ -28,6 +28,9 @@
           <el-descriptions-item label="脂肪">{{ food.fat.toFixed(1) }} g</el-descriptions-item>
           <el-descriptions-item label="蛋白质">{{ food.protein.toFixed(1) }} g</el-descriptions-item>
           <el-descriptions-item label="热量">{{ food.calories.toFixed(1) }} kcal</el-descriptions-item>
+          <el-descriptions-item v-for="field in displayFields" :key="field.id" :label="field.fieldName">
+            {{ getFieldValue(field) }}
+          </el-descriptions-item>
         </el-descriptions>
       </div>
     </el-card>
@@ -39,14 +42,34 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Edit } from '@element-plus/icons-vue'
 import { fetchFood, getFoodTypeLabel, getFoodTypeTagType, type Food } from '@/api/foodrecord/food'
+import { fetchFoodFields, type FoodField } from '@/api/foodrecord/field'
 
 const route = useRoute()
 const router = useRouter()
 const foodId = computed(() => String(route.params.id ?? ''))
 
 const food = ref<Food | null>(null)
+const fields = ref<FoodField[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
+
+const displayFields = computed(() =>
+  fields.value.filter((field) => {
+    if (field.status === '0') {
+      return true
+    }
+    const value = food.value?.customFields?.[field.fieldKey]
+    return value !== undefined && value !== null && value !== ''
+  }),
+)
+
+function getFieldValue(field: FoodField): string {
+  const value = food.value?.customFields?.[field.fieldKey]
+  if (value === undefined || value === null || value === '') {
+    return '-'
+  }
+  return String(value)
+}
 
 async function loadFood() {
   if (!foodId.value) {
@@ -55,7 +78,12 @@ async function loadFood() {
   loading.value = true
   errorMessage.value = ''
   try {
-    food.value = await fetchFood(foodId.value)
+    const [foodData, fieldList] = await Promise.all([
+      fetchFood(foodId.value),
+      fetchFoodFields().catch(() => [] as FoodField[]),
+    ])
+    food.value = foodData
+    fields.value = fieldList
   } catch (error) {
     food.value = null
     errorMessage.value = error instanceof Error ? error.message : '加载饮食详情失败'
